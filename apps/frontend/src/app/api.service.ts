@@ -1,9 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 export interface Namespace { id: string; name: string; slug: string; createdAt: string; updatedAt: string }
-export interface Endpoint { id: string; name: string; method: string; path: string; statusCode: number; delayMs: number; enabled: boolean; response: unknown; headers: Record<string, string> }
+export interface Endpoint { id: string; name: string; method: string; path: string; statusCode: number; delayMs: number; enabled: boolean; response: unknown; headers: Record<string, string>; responseMode: string; rules: unknown[]; jitterMs: number; failureRate: number; failureStatus: number }
+export interface ApiKey { id: string; name: string; prefix: string; createdAt: string }
+export interface RuntimeSettings { requireApiKey: boolean; keys: ApiKey[] }
 export interface Collection { id: string; name: string; basePath: string; enabled: boolean; initialCount: number; recordCount: number }
 export type JsonRecord = Record<string, unknown>;
 export interface RecordPage { items: JsonRecord[]; total: number; page: number; pageSize: number }
@@ -30,10 +32,10 @@ export class ApiService {
   patch<T>(path: string, body: unknown) { return firstValueFrom(this.http.patch<T>(path, body)); }
   put<T>(path: string, body: unknown) { return firstValueFrom(this.http.put<T>(path, body)); }
   delete(path: string) { return firstValueFrom(this.http.delete<void>(path)); }
-  async test(method: string, path: string, body?: unknown): Promise<TestResult> {
+  async test(method: string, path: string, body?: unknown, headers: Record<string,string> = {}): Promise<TestResult> {
     const start = performance.now();
     try {
-      const result = await firstValueFrom(this.http.request(method, path, { body, observe: 'response', responseType: 'text' }));
+      const result = await firstValueFrom(this.http.request(method, path, { body, headers: new HttpHeaders(headers), observe: 'response', responseType: 'text' }));
       return { status: result.status, duration: Math.round(performance.now() - start), body: result.body ?? '', headers: Object.fromEntries(result.headers.keys().map(key => [key, result.headers.get(key) ?? ''])) };
     } catch (error) {
       if (!(error instanceof HttpErrorResponse) || error.status === 0) throw error;

@@ -9,6 +9,10 @@ async function screenshot(page: Page, name: string) {
 }
 async function createWorkspace(page: Page, name: string) {
   await page.goto('/projects');
+  if (process.env.MOCKFORGE_E2E_ADMIN_PASSWORD) {
+    await page.getByLabel('Password', { exact: true }).fill(process.env.MOCKFORGE_E2E_ADMIN_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  }
   await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'New project' }).click();
   const project = page.getByRole('dialog');
@@ -103,4 +107,81 @@ test('creates persistent collection, updates records, resets data and verifies r
   await expect(page.getByRole('button', { name: 'Nueva colección' }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await screenshot(page, 'mobile-collections');
+});
+
+test('configures generated responses, matching rules, network faults and scoped API keys', async ({ page }) => {
+  await createWorkspace(page, 'Phase Three');
+  await page.getByRole('button', { name: 'New endpoint' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Name', { exact: true }).fill('Generated product');
+  await dialog.getByLabel('Response mode').selectOption('generated');
+  await setJson(page, '{"id":{"$generate":"uuid"},"email":{"$generate":"email"}}');
+  await dialog.getByText('Matching rules', { exact: true }).click();
+  await dialog.getByLabel('Rules (JSON array)').fill('[{"when":{"headers":{"x-scenario":"error"}},"statusCode":422,"response":{"matched":true}}]');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  const row = page.getByRole('row').filter({ hasText: 'Generated product' });
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Test', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.getByTestId('response-body')).toContainText('@example.invalid');
+  await dialog.getByText('Request headers and API key', { exact: true }).click();
+  await dialog.getByLabel('Request headers (JSON object)').fill('{"x-scenario":"error"}');
+  await dialog.getByRole('button', { name: 'Send request' }).click();
+  await expect(dialog.getByText('HTTP 422')).toBeVisible();
+  await expect(page.getByTestId('response-body')).toContainText('matched');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await row.getByRole('button', { name: 'Edit', exact: true }).click();
+  await dialog.getByText('Network simulation', { exact: true }).click();
+  await dialog.getByLabel('Failure rate (%)').fill('100');
+  await dialog.getByLabel('Failure status').selectOption({ label: '504 · Gateway timeout' });
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await row.getByRole('button', { name: 'Test', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Send request' }).click();
+  await expect(dialog.getByText('HTTP 504')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('link', { name: 'Runtime access' }).click();
+  await page.getByRole('button', { name: 'New API key' }).click();
+  await dialog.getByLabel('Name', {exact:true}).fill('Frontend test');
+  await dialog.getByRole('button', {name:'Create key'}).click();
+  const key = await page.getByTestId('revealed-key').textContent();
+  expect(key).toMatch(/^mf_[a-f0-9]{64}$/);
+  await dialog.getByRole('button', {name:'Close',exact:true}).last().click();
+  await page.getByLabel('Require API key').check();
+  await expect(page.getByRole('row').filter({hasText:'Frontend test'})).toBeVisible();
+  await screenshot(page,'runtime-access');
+  await page.getByRole('link', {name:'Static endpoints'}).click();
+  await row.getByRole('button', {name:'Test',exact:true}).click();
+  await dialog.getByRole('button',{name:'Send request'}).click();
+  await expect(dialog.getByText('HTTP 401')).toBeVisible();
+  await dialog.getByText('Request headers and API key',{exact:true}).click();
+  await dialog.getByLabel('API key',{exact:true}).fill(key!);
+  await dialog.getByRole('button',{name:'Send request'}).click();
+  await expect(dialog.getByText('HTTP 504')).toBeVisible();
+  await dialog.getByRole('button',{name:'Close',exact:true}).click();
+  await page.getByRole('link',{name:'Runtime access'}).click();
+  await page.getByRole('button',{name:'Revoke',exact:true}).click();
+  await dialog.getByRole('button',{name:'Revoke',exact:true}).click();
+  await expect(page.getByText('No API keys yet')).toBeVisible();
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByRole('heading',{name:'Acceso a los mocks'})).toBeVisible();
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await screenshot(page,'mobile-runtime-access');
+});
+
+test('optional login protects management and persists until sign out', async ({ page }) => {
+  test.skip(!process.env.MOCKFORGE_E2E_ADMIN_PASSWORD, 'Run with MOCKFORGE_E2E_ADMIN_PASSWORD to exercise enabled login');
+  await page.goto('/projects');
+  await expect(page.getByRole('heading',{name:'Administrator sign in'})).toBeVisible();
+  await screenshot(page,'administrator-login');
+  await page.getByLabel('Password',{exact:true}).fill('invalid-password');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByRole('alert')).toContainText('Invalid credentials');
+  await page.getByLabel('Password',{exact:true}).fill(process.env.MOCKFORGE_E2E_ADMIN_PASSWORD!);
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Projects',exact:true})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Projects',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Administrator sign in'})).toBeVisible();
 });

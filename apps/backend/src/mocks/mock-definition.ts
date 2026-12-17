@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { MockEndpoint } from '@prisma/client';
 import { validateHeaderName, validateHeaderValue } from 'node:http';
+import { encodeRules, validateResponse, type ResponseRule } from './response-controls';
 import { CreateMockDto, UpdateMockDto, MAX_DELAY_MS, MOCK_METHODS } from './mock.dto';
 
 export interface MockDefinition {
@@ -11,6 +12,11 @@ export interface MockDefinition {
   delayMs: number;
   enabled: boolean;
   responseJson: string;
+  responseMode: string;
+  rulesJson: string;
+  jitterMs: number;
+  failureRate: number;
+  failureStatus: number;
   headersJson: string;
 }
 const BODYLESS = new Set([204, 205, 304]);
@@ -55,6 +61,11 @@ export function validateDefinition(definition: MockDefinition): MockDefinition {
   if (hasNoBody(definition.statusCode) && definition.responseJson !== 'null') {
     throw new BadRequestException('Status 204, 205 or 304 requires a null response');
   }
+  if (!Number.isInteger(definition.jitterMs) || definition.jitterMs < 0 || definition.delayMs + definition.jitterMs > MAX_DELAY_MS
+    || !Number.isInteger(definition.failureRate) || definition.failureRate < 0 || definition.failureRate > 100 || ![503,504].includes(definition.failureStatus)) {
+    throw new BadRequestException('Invalid network simulation settings');
+  }
+  validateResponse(JSON.parse(definition.responseJson), definition.responseMode, definition.statusCode);
   return definition;
 }
 
@@ -62,7 +73,8 @@ export function createDefinition(dto: CreateMockDto): MockDefinition {
   return validateDefinition({
     name: dto.name.trim(), method: dto.method, path: dto.path, statusCode: dto.statusCode ?? 200,
     delayMs: dto.delayMs ?? 0, enabled: dto.enabled ?? true,
-    responseJson: encodeResponse(dto.response), headersJson: encodeHeaders(dto.headers ?? {}),
+    responseJson: encodeResponse(dto.response), responseMode: dto.responseMode ?? 'static',
+    rulesJson: encodeRules(dto.rules === undefined ? [] : dto.rules), jitterMs: dto.jitterMs ?? 0, failureRate: dto.failureRate ?? 0, failureStatus: dto.failureStatus ?? 503, headersJson: encodeHeaders(dto.headers ?? {}),
   });
 }
 
@@ -73,10 +85,13 @@ export function updateDefinition(current: MockEndpoint, dto: UpdateMockDto): Moc
     statusCode: dto.statusCode ?? current.statusCode, delayMs: dto.delayMs ?? current.delayMs,
     enabled: dto.enabled ?? current.enabled,
     responseJson: dto.response === undefined ? current.responseJson : encodeResponse(dto.response),
+    responseMode: dto.responseMode ?? current.responseMode,
+    rulesJson: dto.rules === undefined ? current.rulesJson : encodeRules(dto.rules),
+    jitterMs: dto.jitterMs ?? current.jitterMs, failureRate: dto.failureRate ?? current.failureRate, failureStatus: dto.failureStatus ?? current.failureStatus,
     headersJson: dto.headers === undefined ? current.headersJson : encodeHeaders(dto.headers),
   });
 }
 
-export function publicDefinition({ responseJson, headersJson, ...rest }: MockEndpoint) {
-  return { ...rest, response: JSON.parse(responseJson) as unknown, headers: JSON.parse(headersJson) as Record<string, string> };
+export function publicDefinition({ responseJson, headersJson, rulesJson, ...rest }: MockEndpoint) {
+  return { ...rest, response: JSON.parse(responseJson) as unknown, rules: JSON.parse(rulesJson) as ResponseRule[], headers: JSON.parse(headersJson) as Record<string, string> };
 }

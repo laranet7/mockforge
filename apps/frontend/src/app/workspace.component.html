@@ -10,6 +10,7 @@
     <nav class="tabs" aria-label="Workspace">
       <a [routerLink]="['/workspace', p.id, e.id, 'endpoints']" [class.active]="section() === 'endpoints'" [attr.aria-current]="section() === 'endpoints' ? 'page' : null">{{ i18n.t('Static endpoints') }} <span class="count">{{ endpoints().length }}</span></a>
       <a [routerLink]="['/workspace', p.id, e.id, 'collections']" [class.active]="section() === 'collections'" [attr.aria-current]="section() === 'collections' ? 'page' : null">{{ i18n.t('Collections') }} <span class="count">{{ collections().length }}</span></a>
+      <a [routerLink]="['/workspace', p.id, e.id, 'access']" [class.active]="section() === 'access'" [attr.aria-current]="section() === 'access' ? 'page' : null">{{ i18n.t('Runtime access') }}</a>
     </nav>
     @if (section() === 'endpoints') {
       <section class="panel endpoint-panel">
@@ -27,6 +28,8 @@
           </tbody></table></div>
         }
       </section>
+    } @else if (section() === 'access') {
+      <mf-runtime-settings [path]="path()"></mf-runtime-settings>
     } @else {
       <section class="panel collection-panel">
         <div class="panel-head"><div><h2>{{ i18n.t('Collections') }}</h2><p class="muted small">{{ i18n.t('Static definitions take precedence over collection routes.') }}</p></div><button class="primary" (click)="openCollection()">+ {{ i18n.t('New collection') }}</button></div>
@@ -65,8 +68,25 @@
           <div class="form-grid method-path"><label>{{ i18n.t('Method') }}<select formControlName="method">@for (method of methods; track method) { <option>{{ method }}</option> }</select></label><label>{{ i18n.t('Path') }}<input formControlName="path" required></label></div>
           <div class="form-grid"><label>{{ i18n.t('HTTP status') }}<input type="number" min="200" max="599" formControlName="statusCode"></label><label>{{ i18n.t('Delay (ms)') }}<input type="number" min="0" max="5000" formControlName="delayMs"></label></div>
           <label class="checkbox"><input type="checkbox" formControlName="enabled">{{ i18n.t('Enabled') }}</label>
-          <mf-json-editor [label]="i18n.t('Response JSON')" [value]="mockForm.controls.response.value" (valueChange)="mockForm.controls.response.setValue($event)"></mf-json-editor>
-          <label>{{ i18n.t('Response headers (JSON object)') }}<textarea class="code-input" formControlName="headers" rows="3" spellcheck="false"></textarea></label>
+          <div class="endpoint-tabs" role="group" [attr.aria-label]="i18n.t('Endpoint configuration')">
+            <button type="button" [class.active]="endpointPanel() === 'response'" [attr.aria-pressed]="endpointPanel() === 'response'" (click)="endpointPanel.set('response')">{{ i18n.t('Response') }}</button>
+            <button type="button" [class.active]="endpointPanel() === 'rules'" [attr.aria-pressed]="endpointPanel() === 'rules'" (click)="endpointPanel.set('rules')">{{ i18n.t('Matching rules') }}</button>
+            <button type="button" [class.active]="endpointPanel() === 'network'" [attr.aria-pressed]="endpointPanel() === 'network'" (click)="endpointPanel.set('network')">{{ i18n.t('Network simulation') }}</button>
+          </div>
+          @if (endpointPanel() === 'response') {
+            <label>{{ i18n.t('Response mode') }}<select formControlName="responseMode"><option value="static">{{ i18n.t('Static JSON') }}</option><option value="generated">{{ i18n.t('Generated JSON') }}</option></select></label>
+            @if (mockForm.controls.responseMode.value === 'generated') { <div class="generation-help"><p>{{ i18n.t('Use explicit generator objects in your JSON.') }}</p><code>{{ '{"$generate":"uuid"}' }}</code><small>{{ i18n.t('Also available: integer, boolean, name, email, timestamp, choice and repeat.') }}</small></div> }
+            <mf-json-editor [label]="i18n.t('Response JSON')" [value]="mockForm.controls.response.value" (valueChange)="mockForm.controls.response.setValue($event)"></mf-json-editor>
+            <label>{{ i18n.t('Response headers (JSON object)') }}<textarea class="code-input" formControlName="headers" rows="3" spellcheck="false"></textarea></label>
+          } @else if (endpointPanel() === 'rules') {
+            <p class="muted small">{{ i18n.t('First matching rule wins; the default response is used otherwise.') }}</p>
+            <label>{{ i18n.t('Rules (JSON array)') }}<textarea class="code-input" formControlName="rules" rows="10" spellcheck="false"></textarea></label>
+            <small class="muted">{{ i18n.t('Example') }}: <code>{{ '[{"when":{"query":{"mode":"error"}},"statusCode":404,"response":{"error":true}}]' }}</code></small>
+          } @else {
+            <p class="muted small">{{ i18n.t('Fixed delay plus random jitter is capped at 5000 ms.') }}</p>
+            <div class="form-grid"><label>{{ i18n.t('Jitter (ms)') }}<input type="number" min="0" max="5000" formControlName="jitterMs"></label><label>{{ i18n.t('Failure rate (%)') }}<input type="number" min="0" max="100" formControlName="failureRate"></label></div>
+            <label>{{ i18n.t('Failure status') }}<select formControlName="failureStatus"><option [ngValue]="503">503 · {{ i18n.t('Service unavailable') }}</option><option [ngValue]="504">504 · {{ i18n.t('Gateway timeout') }}</option></select></label>
+          }
         </form>
       } @else if (m.kind === 'collection') {
         <form [formGroup]="collectionForm" class="form-stack" id="collection-form" (ngSubmit)="save()">
@@ -93,10 +113,11 @@
   </mf-modal>
 }
 @if (testOpen()) {
-  <mf-modal [wide]="true" [title]="i18n.t('Test request')" (closed)="!testBusy() && testOpen.set(false)">
+  <mf-modal [wide]="true" [title]="i18n.t('Test request')" (closed)="!testBusy() && closeTest()">
     <div class="dialog-body form-stack">
       <form [formGroup]="testForm" class="form-stack" (ngSubmit)="runTest()">
         <div class="form-grid method-path"><label>{{ i18n.t('Method') }}<select formControlName="method">@for (method of methods; track method) { <option>{{ method }}</option> }</select></label><label>{{ i18n.t('Request path and query') }}<input formControlName="path" required></label></div>
+        <details class="advanced-form"><summary>{{ i18n.t('Request headers and API key') }}</summary><div class="form-stack advanced-content"><label>{{ i18n.t('API key') }}<input type="password" autocomplete="off" formControlName="apiKey"></label><label>{{ i18n.t('Request headers (JSON object)') }}<textarea formControlName="headers" class="code-input" rows="3" spellcheck="false"></textarea></label></div></details>
         @if (['POST','PUT','PATCH'].includes(testForm.controls.method.value)) { <label>{{ i18n.t('Request body (JSON, optional)') }}<textarea formControlName="body" class="code-input" rows="4" spellcheck="false"></textarea></label> }
         @if (testForm.controls.method.value !== 'GET') { <p class="warning-note">{{ i18n.t('This may change persistent data.') }}</p> }
         <button class="primary send-button" type="submit" [disabled]="testBusy() || testForm.invalid">{{ i18n.t(testBusy() ? 'Sending…' : 'Send request') }} ›</button>

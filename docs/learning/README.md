@@ -53,3 +53,25 @@ Revisa `prisma/schema.prisma`, `collections.repository.ts` y `collections.servic
 Sigue el flujo de `MockRuntimeController` cuando no existe un mock estático exacto. Observa la resolución de colección/ruta, `CollectionsService` y `queryRecords`. Una misma ruta acepta distintos métodos HTTP, cada uno con semántica propia.
 
 **Ejercicio:** simula un catálogo de tres productos desde Postman, Swagger o el probador de Angular. Usa POST, PATCH, PUT y DELETE, luego prueba filtros y paginación. Explica la diferencia entre reemplazar y actualizar parcialmente un registro. Crea un mock estático que coincida con GET de un producto y predice qué respuesta gana. Revisa los resultados con tu mentor antes de la fase 3.
+
+## Fase 3 · Seguridad y simulación avanzada
+
+### 00009 — Login administrativo opcional
+Revisa `auth/admin-auth.ts`. Un guard global de NestJS se parece a un filtro de autorización en ASP.NET Core. Los decoradores identifican explícitamente las rutas públicas; el servidor conserva sesiones opacas con vencimiento y la cookie HttpOnly evita que Angular tenga que guardar un token. El interceptor de Angular distingue un 401 administrativo de uno simulado.
+**Ejercicio:** activa el login local, inicia sesión y consulta /api/projects desde otro cliente sin cookie. Cierra sesión y vuelve a probar. ¿Qué diferencia hay entre autenticación y autorización? ¿Por qué no debemos publicar este servidor directamente?
+
+### 00010 — API keys
+Estudia `runtime-access.ts` y el nuevo modelo Prisma. La API key se genera aleatoriamente, se muestra una vez y se guarda como digest. Su ámbito es un ambiente, no la sesión administrativa.
+**Ejercicio:** crea dos ambientes protegidos, una clave para cada uno y prueba la clave equivocada. Revoca una clave. Explica por qué se valida antes de resolver una colección y por qué nunca se incluye el secreto en una URL.
+
+### 00011 — Reglas de coincidencia
+Sigue el flujo desde el controller hasta `matchRule`. Las reglas son condiciones de igualdad explícitas, no código. Se evalúan en orden y existe un fallback.
+**Ejercicio:** simula un GET que devuelva 200 normalmente y 404 con el query `mode=missing`. Añade dos reglas coincidentes y determina cuál debería ganar antes de probarlo. ¿Qué ventajas aporta limitar las condiciones a valores escalares?
+
+### 00012 — Simulación de red
+Lee `networkOutcome` y la espera asíncrona del controller. Node no bloquea el hilo mediante una espera activa. La latencia es acotada y los errores se simulan con un estado HTTP real.
+**Ejercicio:** configura 0%, 100% y después 30% de fallos. Envía varias solicitudes y comprueba los resultados. ¿Por qué los casos deterministas son importantes para las pruebas automatizadas?
+
+### 00013 — Datos generados
+Revisa `estimate`, `validateResponse` y `generate`. Cada operador está permitido explícitamente; la estimación de expansión evita crear respuestas gigantes. El template es un dato JSON, no JavaScript.
+**Ejercicio:** genera un catálogo de cinco productos con UUID y precios acotados; compara dos respuestas. Prueba el mismo JSON en modo estático. ¿Por qué el límite se calcula antes de persistir una definición? Ejecuta `pnpm test` y revisa las nuevas pruebas con tu mentor.

@@ -12,6 +12,7 @@ import { encodeHeaders, encodeResponse, createDefinition } from '../src/mocks/mo
 
 const prismaEntry = join(dirname(require.resolve('prisma/package.json')), 'build', 'index.js');
 const envBefore = process.env.DATABASE_URL;
+const authBefore = process.env.MOCKFORGE_ADMIN_PASSWORD;
 const corsBefore = process.env.CORS_ORIGINS;
 let dir: string;
 let app: NestExpressApplication;
@@ -35,6 +36,7 @@ async function namespace() {
 const definition = { name: 'List products', method: 'GET', path: '/api/products', response: [{ id: 1, name: 'Demo' }] };
 
 beforeAll(async () => {
+  process.env.MOCKFORGE_ADMIN_PASSWORD = '';
   dir = mkdtempSync(join(tmpdir(), 'mockforge-e2e-'));
   process.env.DATABASE_URL = `file:${join(dir, 'test.db').replace(/\\/g, '/')}`;
   process.env.CORS_ORIGINS = 'http://localhost:4200';
@@ -43,6 +45,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await app?.close();
   if (dir) rmSync(dir, { recursive: true, force: true });
+  if (authBefore === undefined) delete process.env.MOCKFORGE_ADMIN_PASSWORD; else process.env.MOCKFORGE_ADMIN_PASSWORD = authBefore;
   if (envBefore === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = envBefore;
   if (corsBefore === undefined) delete process.env.CORS_ORIGINS; else process.env.CORS_ORIGINS = corsBefore;
 });
@@ -56,7 +59,7 @@ describe('00001 and 00002: foundation and SQLite', () => {
     expect(missing.text).not.toMatch(/stack|node_modules/);
   });
   it('applies all versioned migrations to a fresh file and can redeploy', async () => {
-    expect(migrate()).toContain('3 migrations');
+    expect(migrate()).toContain('4 migrations');
     expect(existsSync(join(dir, 'test.db'))).toBe(true);
     expect(migrate()).toContain('No pending migrations');
     await api().get('/api/projects').expect(200, []);
