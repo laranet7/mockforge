@@ -1,0 +1,126 @@
+name: mockforge-v1
+version: 1
+description: Risk-based delivery for a self-hosted HTTP mock server
+artifacts:
+- id: product
+  generates: product-impact.md
+  description: Product impact
+  template: product-impact.md
+  instruction: 'PO: identify the user, problem, priority and observable outcome. Use English and distinguish
+    planned work from verified results.'
+  requires: []
+- id: proposal
+  generates: proposal.md
+  description: Proposal
+  template: proposal.md
+  instruction: 'LT: bound the change and identify capabilities. Declare Localization Required: Yes/No. Use
+    English and distinguish planned work from verified results.'
+  requires:
+  - product
+- id: analysis
+  generates: analysis.md
+  description: Functional analysis
+  template: analysis.md
+  instruction: 'AF: separate confirmed behavior from assumptions. Cover actors, exceptions and acceptance.
+    Use English and distinguish planned work from verified results.'
+  requires:
+  - proposal
+- id: specs
+  generates: specs/**/*.md
+  description: Specification delta
+  template: spec.md
+  instruction: Write specs/<capability>/spec.md. Use normative SHALL or MUST with observable WHEN/THEN scenarios.
+    Use English and distinguish planned work from verified results.
+  requires:
+  - analysis
+- id: architecture
+  generates: architecture-impact.md
+  description: Architecture impact
+  template: architecture-impact.md
+  instruction: 'ARQ: map module boundaries, runtime and management APIs, persistence and trade-offs. Use English
+    and distinguish planned work from verified results.'
+  requires:
+  - specs
+- id: security
+  generates: security-impact.md
+  description: Security impact
+  template: security-impact.md
+  instruction: 'SEC: review before and after implementation. Use synthetic fixtures only. Use English and distinguish
+    planned work from verified results.'
+  requires:
+  - architecture
+  - specs
+- id: design
+  generates: design.md
+  description: Design
+  template: design.md
+  instruction: 'LT: document contracts, failure behavior, limits, alternatives and rollback. Use English and
+    distinguish planned work from verified results.'
+  requires:
+  - specs
+  - architecture
+  - security
+- id: database
+  generates: database-impact.md
+  description: Database impact
+  template: database-impact.md
+  instruction: 'DBA: justify Yes/No. Address isolation, Prisma migrations, JSON validation and reset semantics
+    when relevant. Use English and distinguish planned work from verified results.'
+  requires:
+  - design
+- id: devops
+  generates: devops-impact.md
+  description: DevOps impact
+  template: devops-impact.md
+  instruction: 'OPS: justify Yes/No. Check Compose, secrets, resource use, CI triggers and rollback. Use English
+    and distinguish planned work from verified results.'
+  requires:
+  - architecture
+  - design
+  - database
+- id: specialists
+  generates: specialist-impact.md
+  description: Specialist impact
+  template: specialist-impact.md
+  instruction: Assess UX, localization, cost, performance, documentation and code quality. Include licensing
+    for dependencies. Use English and distinguish planned work from verified results.
+  requires:
+  - design
+  - database
+  - devops
+  - security
+- id: qa
+  generates: qa-plan.md
+  description: QA plan
+  template: qa-plan.md
+  instruction: 'QA: map scenarios to positive and negative tests. Include reproducible commands, expected results
+    and observed evidence. Use English and distinguish planned work from verified results.'
+  requires:
+  - specs
+  - design
+  - database
+  - devops
+  - specialists
+  - security
+- id: tasks
+  generates: tasks.md
+  description: Tasks
+  template: tasks.md
+  instruction: 'LT: assign one role per task. Keep approval, implementation, verification and acceptance distinct.
+    Use English and distinguish planned work from verified results.'
+  requires:
+  - product
+  - specs
+  - architecture
+  - security
+  - design
+  - database
+  - devops
+  - specialists
+  - qa
+apply:
+  requires:
+  - tasks
+  tracks: tasks.md
+  instruction: Read AGENTS.md and all change artifacts. Check explicit scope approval before coding. Implement
+    approved tasks only. Record SEC, CQ, QA and LT evidence. Never merge automatically.

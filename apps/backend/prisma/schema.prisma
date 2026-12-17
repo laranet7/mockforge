@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id           String        @id @default(uuid())
+  name         String
+  slug         String        @unique
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  environments Environment[]
+}
+
+model Environment {
+  id        String         @id @default(uuid())
+  projectId String
+  project   Project        @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  name      String
+  slug      String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  endpoints MockEndpoint[]
+
+  @@unique([projectId, slug])
+}
+
+model MockEndpoint {
+  id             String      @id @default(uuid())
+  environmentId  String
+  environment    Environment @relation(fields: [environmentId], references: [id], onDelete: Restrict)
+  name           String
+  method         String
+  path           String
+  statusCode     Int         @default(200)
+  delayMs        Int         @default(0)
+  enabled        Boolean     @default(true)
+  responseJson   String
+  headersJson    String      @default("{}")
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([environmentId, method, path])
+}

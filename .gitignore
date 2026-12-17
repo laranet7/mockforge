@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.angular/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+*.db
+*.db-journal
+*.db-shm
+*.db-wal

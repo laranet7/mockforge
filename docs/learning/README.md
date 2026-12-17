@@ -1,0 +1,29 @@
+# Aprender con MockForge — fase 1
+
+Este repositorio permite practicar Node.js, TypeScript y NestJS con funcionalidades utilizables. Revisa los incrementos en el [índice de OpenSpec](../../openspec/changes/INDEX.md) y ejecuta los comandos del [README](../../README.md).
+
+## 00001 · NestJS y el ciclo de una petición
+
+En `apps/backend/src/main.ts`, `NestFactory` inicia la aplicación. `AppModule` organiza los módulos y `HealthController` recibe una petición HTTP. Los decoradores `@Controller` y `@Get` cumplen una función comparable a los atributos de ASP.NET Core. Node.js ejecuta TypeScript compilado a JavaScript en este proyecto.
+
+**Ejercicio.** Explica por qué `GET /health` devuelve 200 sin conectarse a la base de datos. Escribe una prueba nueva para un recurso inexistente con Supertest. Verifica con `pnpm test`. ¿Qué información usarías para una futura comprobación de disponibilidad de SQLite?
+
+## 00002 · SQLite, Prisma e inyección de dependencias
+
+Revisa `prisma/schema.prisma`, las dos migraciones y `DatabaseService`. El cliente Prisma tiene un papel parecido al acceso de Entity Framework Core. La aplicación utiliza un proveedor inyectable que administra la vida de la conexión, mientras los repositorios encapsulan las consultas. Prisma puede conectar al realizar la primera operación.
+
+**Ejercicio.** Desde Swagger crea un proyecto, detén el servidor y vuelve a iniciarlo. Comprueba que `GET /api/projects` devuelve el mismo identificador. Explica la diferencia entre `prisma generate` y `prisma migrate deploy`. No elimines tu archivo SQLite para realizar este ejercicio.
+
+## 00003 · DTOs, validación y namespaces
+
+Sigue `ProjectsController → ProjectsService → ProjectsRepository`. El controlador traduce HTTP, el servicio define el comportamiento, el repositorio accede a SQLite. Los DTOs describen el contrato de entrada y `ValidationPipe` valida antes de entrar al controlador. Los slugs permiten URLs amigables y los IDs mantienen la referencia de administración.
+
+**Ejercicio.** Crea dos proyectos con ambientes `dev`. Intenta crear otro `dev` en el primero. Predice el código HTTP y verifica en Swagger. Explica por qué el índice compuesto es necesario aun si el servicio valida la unicidad.
+
+## 00004 · Routing dinámico y respuestas estáticas
+
+Revisa `MockRuntimeController`, `MocksService` y `MocksRepository`. Se registra una sola ruta capaz de resolver el método, el proyecto, el ambiente y la ruta literal. La búsqueda devuelve una configuración persistida. El `await setTimeout` de `node:timers/promises` simula latencia sin bloquear deliberadamente el hilo con un bucle de espera.
+
+**Ejercicio.** Configura GET y POST con la misma ruta y diferentes respuestas. Luego cambia GET a 503, desactívalo y vuelve a activarlo. ¿Por qué el POST simulado no crea un registro? Propón cómo una colección genérica podría permitir CRUD persistente en la fase 2. Verifica con el [plan de pruebas](../phase-1-testing.md).
+
+Cuando tengas tus resultados, revisaremos juntos el código, observaciones y preguntas antes de pasar a Angular.
