@@ -19,3 +19,4 @@ Phase 1 PR #1, Phase 2 PR #2 and Phase 3 PR #3 were merged into develop with mai
 | [00013](00013-generated-data/proposal.md) | 2026-12-16 | Generated JSON responses | Merged to develop; manual acceptance and archival pending |
 | [00014](00014-docker-local/proposal.md) | 2026-12-17 | Local Docker Compose | Implemented; local checks passed; container run and acceptance pending |
 | [00015](00015-user-documentation/proposal.md) | 2026-12-17 | Bilingual user guide and synthetic demo | Implemented; local checks passed; manual acceptance and archival pending |
+| [00016](00016-guide-navigation/proposal.md) | 2026-12-17 | Stable guide navigation | Implemented; local checks passed; manual acceptance and archival pending |

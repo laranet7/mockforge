@@ -1,9 +1,9 @@
-import { Component, Injectable, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, Injectable, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ApiService, type Namespace, message } from './api.service';
 import { I18nService } from './i18n.service';
-import { chapters, type Chapter, type Localized } from './guide-content';
+import { chapters, type Localized } from './guide-content';
 
 interface Demo { project: Namespace; environment: Namespace }
 const normalize = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -52,14 +52,24 @@ export class GuideComponent {
     const demo = this.demoState.demo();
     return 'http://127.0.0.1:3000/mock/' + (demo ? demo.project.slug + '/' + demo.environment.slug : 'demo-store/dev');
   });
+  private readonly reader = viewChild<ElementRef<HTMLElement>>('reader');
   readonly previous = computed(() => chapters[chapters.indexOf(this.chapter()) - 1]);
   readonly next = computed(() => chapters[chapters.indexOf(this.chapter()) + 1]);
   tr(value: Localized) { return value[this.i18n.language()]; }
   label(en: string, es: string) { return this.i18n.language() === 'es' ? es : en; }
   snippet(value: string) { return value.replaceAll('__MOCK_QA_BASE__', this.base().replace(/\/dev$/, '/qa')).replaceAll('__MOCK_BASE__', this.base()); }
-  selectChapter(_chapter: Chapter) {
-    this.copied.set(null); this.copyFailed.set(null);
-    requestAnimationFrame(() => document.getElementById('guide-heading')?.scrollIntoView({ block: 'start' }));
+  constructor() {
+    // Route changes (including history) reset the reader, not the page or the chapter list.
+    // Angular may reuse this component when navigating between chapters.
+    afterRenderEffect({
+      write: () => {
+        this.chapter();
+        const reader = this.reader()?.nativeElement;
+        if (reader) reader.scrollTop = 0;
+        this.copied.set(null);
+        this.copyFailed.set(null);
+      },
+    });
   }
   async copy(value: string, index: number) {
     this.copied.set(null); this.copyFailed.set(null);

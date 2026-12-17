@@ -1,0 +1,2 @@
+# Analysis
+Observed: current click handler scrolls the page heading into view. Shorter chapter heights clamp document scroll, moving sticky list/search. Desired: selection replaces the article and starts reading at its top without moving surrounding layout. Desktop has separate bounded chapter list and article panes; mobile preserves stacked document flow and accessible navigation. Current chapter ID drives reset, not click event, so browser history works.

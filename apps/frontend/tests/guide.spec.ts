@@ -60,3 +60,108 @@ test('bilingual guide supports search, copy, demo provisioning and mobile layout
   await expect(page.getByRole('heading', { name: 'Colecciones y CRUD' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Documentación', exact: true })).toBeVisible();
 });
+
+test('chapter navigation preserves the header, search and list scroll across article lengths', async ({ page }) => {
+  await page.goto('/guide/collections');
+  if (process.env.MOCKFORGE_E2E_ADMIN_PASSWORD) {
+    await page.getByLabel('Password', { exact: true }).fill(process.env.MOCKFORGE_E2E_ADMIN_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Collections & CRUD' })).toBeVisible();
+  const reader = page.locator('.guide-article');
+  const list = page.locator('.guide-chapters');
+  const nav = page.getByRole('navigation', { name: 'Guide chapters' });
+  const snapshot = () => page.evaluate(() => {
+    const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top;
+    const chapters = document.querySelector<HTMLElement>('.guide-chapters')!;
+    const article = document.querySelector<HTMLElement>('.guide-article')!;
+    return {
+      pageY: window.scrollY, headerY: top('.topbar'), titleY: top('.page-heading'), navY: top('.guide-nav'),
+      searchY: top('.guide-search'), readerY: top('.guide-article'), listScroll: chapters.scrollTop,
+      readerHeight: article.clientHeight, readerScroll: article.scrollTop,
+      hasReaderOverflow: article.scrollHeight > article.clientHeight,
+      hasListOverflow: chapters.scrollHeight > chapters.clientHeight,
+    };
+  });
+  type Layout = Awaited<ReturnType<typeof snapshot>>;
+  const stable = (before: Layout, after: Layout) => {
+    for (const key of ['pageY', 'headerY', 'titleY', 'navY', 'searchY', 'readerY', 'listScroll', 'readerHeight'] as const) {
+      expect(Math.abs(after[key] - before[key]), key).toBeLessThanOrEqual(1);
+    }
+  };
+  const scrollReader = async () => {
+    await reader.evaluate(el => el.scrollTop = el.scrollHeight);
+    expect((await snapshot()).readerScroll).toBeGreaterThan(0);
+  };
+  const waitAtTop = () => expect.poll(async () => (await snapshot()).readerScroll).toBe(0);
+
+  // A long article must overflow its own reader and not change the window height.
+  const initial = await snapshot();
+  expect(initial.hasReaderOverflow).toBe(true);
+  expect(initial.hasListOverflow).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(901);
+
+  // Scrolling the chapter list must not scroll the search label/input or page.
+  await list.evaluate(el => el.scrollTop = el.scrollHeight);
+  const last = nav.getByRole('link', { name: /Client integration/ });
+  await last.scrollIntoViewIfNeeded();
+  await scrollReader();
+  const before = await snapshot();
+  expect(before.listScroll).toBeGreaterThan(0);
+  expect(before.searchY).toBeCloseTo(initial.searchY, 0);
+  await last.click();
+  await expect(page.getByRole('heading', { name: 'Client integration' })).toBeVisible();
+  await waitAtTop();
+  stable(before, await snapshot());
+
+  // A very short chapter must not shrink the reading pane or clamp the page scroll.
+  await list.evaluate(el => el.scrollTop = 0);
+  const first = nav.getByRole('link', { name: /^Getting started/ });
+  await first.scrollIntoViewIfNeeded();
+  await scrollReader();
+  const beforeShort = await snapshot();
+  await first.click();
+  await expect(page.getByRole('heading', { name: 'Getting started' })).toBeVisible();
+  await waitAtTop();
+  stable(beforeShort, await snapshot());
+
+  // Browser history and article footer navigation also reset only the reading pane.
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Client integration' })).toBeVisible();
+  await waitAtTop();
+  stable(beforeShort, await snapshot());
+  const next = reader.getByRole('link', { name: /Local setup/ });
+  await next.scrollIntoViewIfNeeded();
+  const beforeFooter = await snapshot();
+  await next.click();
+  await expect(page.getByRole('heading', { name: /Local setup/ })).toBeVisible();
+  await waitAtTop();
+  stable(beforeFooter, await snapshot());
+
+  // Chapter navigation remains stable at a narrower/shorter desktop viewport in Spanish.
+  await page.setViewportSize({ width: 1024, height: 660 });
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByRole('heading', { name: /Instalación local/ })).toBeVisible();
+  const esNav = page.getByRole('navigation', { name: 'Capítulos de la guía' });
+  const endpoint = esNav.getByRole('link', { name: /^Endpoints estáticos/ });
+  await endpoint.scrollIntoViewIfNeeded();
+  const shortDesktop = await snapshot();
+  await endpoint.click();
+  await expect(page.getByRole('heading', { name: 'Endpoints estáticos' })).toBeVisible();
+  await waitAtTop();
+  stable(shortDesktop, await snapshot());
+
+  const dir = process.env.MOCKFORGE_SCREENSHOT_DIR;
+  if (dir) {
+    mkdirSync(dir, { recursive: true });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: join(dir, 'stable-guide-desktop.png') });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByLabel('Buscar en la documentación')).toBeAttached();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(await reader.evaluate(el => getComputedStyle(el).overflowY)).not.toBe('auto');
+  await esNav.getByRole('link', { name: /^Primeros pasos/ }).click();
+  await expect(page.getByRole('heading', { name: 'Primeros pasos' })).toBeVisible();
+});

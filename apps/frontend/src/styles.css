@@ -25,3 +25,11 @@ dialog{border:1px solid #d4e1e3;border-radius:12px;width:min(480px,calc(100vw - 
 
 /* Keep all navigation items visible without horizontal page overflow on small screens. */
 @media(max-width:600px){.sidebar{flex-wrap:wrap}.sidebar nav{flex:1 1 100%;flex-wrap:wrap}.sidebar .nav-item{flex:1;justify-content:center;text-align:center;white-space:normal}}
+
+/* Documentation only: give the guide a viewport-sized flex column. The article and
+   chapter list own their scroll, without changing the layout of other routes. */
+@media(min-width:761px){
+  .main-shell:has(> .content > mf-guide){display:flex;flex-direction:column;height:100dvh;min-height:700px}
+  .main-shell:has(> .content > mf-guide)>.topbar{flex:none}
+  .content:has(> mf-guide){display:flex;flex:1;flex-direction:column;width:100%;min-height:0}
+}

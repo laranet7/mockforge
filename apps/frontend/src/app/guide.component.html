@@ -39,7 +39,7 @@
     </label>
     <div class="guide-chapters">
       @for (item of filtered(); track item.id) {
-        <a [routerLink]="['/guide', item.id]" routerLinkActive="selected" [routerLinkActiveOptions]="{exact:true}" ariaCurrentWhenActive="page" (click)="selectChapter(item)">
+        <a [routerLink]="['/guide', item.id]" routerLinkActive="selected" [routerLinkActiveOptions]="{exact:true}" ariaCurrentWhenActive="page">
           <strong>{{ tr(item.title) }}</strong>
           <small>{{ tr(item.summary) }}</small>
         </a>
@@ -48,7 +48,7 @@
       }
     </div>
   </nav>
-  <article class="panel guide-article" aria-labelledby="guide-heading">
+  <article #reader class="panel guide-article" tabindex="0" aria-labelledby="guide-heading">
     <header>
       <h2 id="guide-heading">{{ tr(chapter().title) }}</h2>
       <p>{{ tr(chapter().summary) }}</p>
@@ -75,8 +75,8 @@
       }
     }
     <footer class="guide-footer">
-      @if (previous(); as prev) { <a class="secondary" [routerLink]="['/guide', prev.id]" (click)="selectChapter(prev)">‹ {{ tr(prev.title) }}</a> }
-      @if (next(); as following) { <a class="secondary guide-next" [routerLink]="['/guide', following.id]" (click)="selectChapter(following)">{{ tr(following.title) }} ›</a> }
+      @if (previous(); as prev) { <a class="secondary" [routerLink]="['/guide', prev.id]">‹ {{ tr(prev.title) }}</a> }
+      @if (next(); as following) { <a class="secondary guide-next" [routerLink]="['/guide', following.id]">{{ tr(following.title) }} ›</a> }
     </footer>
   </article>
 </div>
