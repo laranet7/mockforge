@@ -25,6 +25,7 @@ model Environment {
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
   endpoints MockEndpoint[]
+  collections Collection[]
 
   @@unique([projectId, slug])
 }
@@ -45,4 +46,32 @@ model MockEndpoint {
   updatedAt      DateTime    @updatedAt
 
   @@unique([environmentId, method, path])
+}
+
+
+model Collection {
+  id            String        @id @default(uuid())
+  environmentId String
+  environment   Environment   @relation(fields: [environmentId], references: [id], onDelete: Restrict)
+  name          String
+  basePath      String
+  enabled       Boolean       @default(true)
+  seedJson      String        @default("[]")
+  records       MockRecord[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@unique([environmentId, basePath])
+}
+
+model MockRecord {
+  id           String     @id @default(uuid())
+  collectionId String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  recordKey    String
+  dataJson     String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([collectionId, recordKey])
 }

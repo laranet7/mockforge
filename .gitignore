@@ -12,3 +12,8 @@ coverage/
 *.db-journal
 *.db-shm
 *.db-wal
+
+# Angular and Playwright generated output
+out-tsc/
+playwright-report/
+test-results/

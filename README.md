@@ -1,6 +1,6 @@
 # MockForge
 
-A self-hosted HTTP API mocking tool for developers and testers. Phase 1 (0.1.0) provides a local NestJS backend, SQLite persistence, project/environment namespaces and configurable static responses. An Angular administration UI, stateful collections, optional login and generated data are planned for later phases.
+A self-hosted HTTP API mocking tool for developers and testers. Phase 2 (0.2.0) adds an Angular administration UI and persistent generic collections to the local NestJS/SQLite mock server. Optional login, generated data, advanced matching and packaging are planned for later phases.
 
 ## Quick start
 
@@ -14,13 +14,20 @@ pnpm db:migrate
 pnpm dev:backend
 ```
 
+Open a second terminal at the repository root and start the Angular frontend.
+
+```sh
+pnpm dev:frontend
+```
+
+- Angular admin: <http://127.0.0.1:4200>
 - Health: <http://127.0.0.1:3000/health>
 - Interactive management API (Swagger): <http://127.0.0.1:3000/docs>
 - OpenAPI JSON: <http://127.0.0.1:3000/docs-json>
 
 Optional configuration: copy `apps/backend/.env.example` to `apps/backend/.env`. Use `PORT` to override the default port, `DATABASE_URL` for the SQLite file, and `CORS_ORIGINS` for a comma-separated list of allowed browser origins. The default database is `apps/backend/prisma/mockforge.db` (relative SQLite paths resolve from the Prisma schema directory). Migrate before starting the application; `/health` only reports process liveness. Back up the SQLite file with the process stopped before moving it. The database and `.env` files are gitignored.
 
-Phase 1 is local-only, without login. The listener binds to `127.0.0.1`. Use Swagger or HTTP clients to manage endpoints. Do not publish or tunnel this unauthenticated service. For a separate frontend origin, set e.g. `CORS_ORIGINS=http://localhost:4200` and restart.
+The Phase 1 and 2 service is local-only, without login. The listener binds to `127.0.0.1`. Use Angular, Swagger or HTTP clients to manage endpoints. Angular proxies API and mock traffic to the default backend port 3000; if you change the backend port, update the proxy target and displayed/documented runtime base accordingly. Do not publish or tunnel this unauthenticated service. For a separate frontend origin, set e.g. `CORS_ORIGINS=http://localhost:4200` and restart.
 
 ## First mock
 
@@ -40,7 +47,33 @@ In Swagger, POST a new project to `/api/projects` with `{"name":"Demo store","sl
 
 Call `http://127.0.0.1:3000/mock/demo-store/dev/api/products` in your browser or HTTP client. The response contains the configured array. `projectId` and `environmentId` are management identifiers, while runtime URLs use slugs. Definitions are persisted and can be patched, disabled or deleted without restarting. Each method/path is unique within its environment.
 
-Phase 1 provides exact literal path matching (case-sensitive, no parameter patterns or trailing slash). GET, POST, PUT, PATCH and DELETE return configured responses, even if the same path exists in another environment. Query values and request bodies do not select a different response. POST and DELETE mock calls do not mutate any records. State-aware CRUD is a Phase 2 capability. Use JSON `null` for 204, 205 or 304. HTTP response headers permit `x-*` metadata (with server-instruction exclusions), `cache-control`, `retry-after` and `etag`. Content type is managed by the server. Delay is 0–5000 ms, request limit 256 KiB, response limit 128 KiB, max JSON depth 32. Namespace slugs use lowercase letters, digits and single hyphens. To delete a nonempty project or environment, delete children explicitly first; accidental cascading deletion is blocked.
+Static mocks provide exact literal path matching (case-sensitive, no parameter patterns or trailing slash). GET, POST, PUT, PATCH and DELETE return configured responses, even if the same path exists in another environment. Query values and request bodies do not select a different response. POST and DELETE mock calls do not mutate any records. For state-aware CRUD, create a collection as described below. Enabled static exact method/path definitions take precedence over the collection engine. Use JSON `null` for 204, 205 or 304. HTTP response headers permit `x-*` metadata (with server-instruction exclusions), `cache-control`, `retry-after` and `etag`. Content type is managed by the server. Delay is 0–5000 ms, request limit 256 KiB, response limit 128 KiB, max JSON depth 32. Namespace slugs use lowercase letters, digits and single hyphens. To delete a nonempty project or environment, delete children explicitly first; accidental cascading deletion is blocked.
+
+## Persistent collections
+
+In the Angular workspace, select a project and environment, then open **Collections**. Create a collection with name `Products`, literal base path `/api/products` and initial records such as:
+
+```json
+[
+  { "id": 1, "name": "Notebook", "price": 90, "category": "Tech" },
+  { "id": 2, "name": "Monitor", "price": 40, "category": "Tech" }
+]
+```
+
+The server stores one generic collection and record schema in SQLite. Records have a unique URL-safe string or safe integer ID; omit the ID to generate one. PUT replaces fields (preserving the ID), PATCH changes supplied fields, and DELETE removes the record. A collection's initial snapshot remains unchanged until you explicitly delete the collection. **Reset** restores that snapshot and removes any subsequently created records. Delete and reset are confirmed in the UI. Existing mock definitions and project IDs survive the new migration.
+
+| Method | Runtime route (after namespace prefix) | Result |
+| --- | --- | --- |
+| GET | `/api/products` | 200 JSON array |
+| GET | `/api/products/1` | 200 record or 404 |
+| POST | `/api/products` | 201 record and Location header |
+| PUT | `/api/products/1` | 200 replaced record |
+| PATCH | `/api/products/1` | 200 shallow-updated record |
+| DELETE | `/api/products/1` | 204, subsequent GET 404 |
+
+Use `?page=1&pageSize=10&sort=price&order=desc&filter.category=Tech&q=notebook` for list pagination, top-level scalar sorting/filtering and case-insensitive scalar search. Default page size is 25; maximum is 100. List responses include `x-total-count`, `x-page` and `x-page-size`, also exposed through configured CORS. Management record lists return `{items,total,page,pageSize}`. Exact active static responses override collection routes. Collection paths cannot overlap within an environment; another project or environment may reuse the same path. Missing/disabled resources return 404. Methods unsupported by a matched collection route return 405. Records are bounded to 16 KiB each and 1000 per collection; the API request body limit remains 256 KiB. Collection records and static response JSON are stored as data and never evaluated.
+
+The Angular request tester displays actual HTTP status, headers, body and elapsed time, including configured error responses. Requests are restricted to the selected environment. Test mutations can create or change persistent records. EN/ES interface language is stored separately in browser preferences.
 
 ## Development and verification
 
@@ -51,8 +84,17 @@ pnpm test
 pnpm start:backend
 ```
 
-Tests use an isolated temporary SQLite file and never reset the local database. The development server recompiles on file changes. `pnpm build` compiles the service; `pnpm start:backend` starts compiled output.
+To execute the Angular browser tests with isolated SQLite:
 
+```sh
+pnpm --filter @mockforge/frontend exec playwright install chromium
+pnpm test:frontend
+```
+
+Backend and browser tests use isolated temporary SQLite files and never reset the local database. The browser suite starts dedicated test servers on ports 32100/32101. The development server recompiles on file changes. `pnpm build` compiles the service; `pnpm start:backend` starts compiled output.
+
+- [Phase 2 manual test plan](docs/phase-2-testing.md)
+- [Phase 2 verification record](docs/phase-2-verification.md)
 - [Phase 1 verification record](docs/phase-1-verification.md)
 - [Phase 1 manual test plan](docs/phase-1-testing.md)
 - [Guía de aprendizaje en español](docs/learning/README.md)

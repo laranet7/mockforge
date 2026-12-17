@@ -27,3 +27,29 @@ Revisa `MockRuntimeController`, `MocksService` y `MocksRepository`. Se registra 
 **Ejercicio.** Configura GET y POST con la misma ruta y diferentes respuestas. Luego cambia GET a 503, desactívalo y vuelve a activarlo. ¿Por qué el POST simulado no crea un registro? Propón cómo una colección genérica podría permitir CRUD persistente en la fase 2. Verifica con el [plan de pruebas](../phase-1-testing.md).
 
 Cuando tengas tus resultados, revisaremos juntos el código, observaciones y preguntas antes de pasar a Angular.
+
+## Fase 2 · Angular y colecciones persistentes
+
+### 00005 — Angular Foundation
+
+Lee `apps/frontend/src/main.ts`, `app.component.ts` y `api.service.ts`. Angular usa componentes standalone y el Router para cargar las vistas. Observa cómo `inject(HttpClient)` resuelve una dependencia y cómo `signal`/ `computed` actualizan la vista. Revisa la diferencia entre un observable HTTP y la promesa obtenida mediante `firstValueFrom`.
+
+**Ejercicio:** agrega localmente un indicador que muestre cuántos proyectos están visibles tras aplicar el buscador. ¿En qué caso conviene un `computed` sobre una variable guardada manualmente? Verifica con `pnpm typecheck` y `pnpm dev:frontend`.
+
+### 00006 — Mock Management
+
+Revisa `projects.component.ts`, `workspace.component.ts`, el componente de diálogo y el editor Monaco. La vista utiliza formularios reactivos y se comunica con NestJS mediante servicios. El proxy de desarrollo redirige las peticiones sin mezclar la administración y las rutas de ejecución.
+
+**Ejercicio:** crea dos ambientes y configura el mismo GET con respuestas diferentes. Cambia un código de estado a 503 y comprueba la respuesta desde el probador. Explica cómo un formulario reactivo y el contrato de la API trabajan juntos para validar datos.
+
+### 00007 — Collections and Records
+
+Revisa `prisma/schema.prisma`, `collections.repository.ts` y `collections.service.ts`. Una colección contiene un snapshot inicial y registros genéricos. En la arquitectura .NET sería comparable a un agregado con entidades persistidas y una unidad de trabajo transaccional. Investiga por qué el ID de negocio del registro y la clave primaria de SQLite son distintos.
+
+**Ejercicio:** crea una colección con tres objetos de propiedades diferentes, agrega un cuarto, elimina uno inicial y ejecuta Reset. ¿Qué operaciones deben ser atómicas? ¿Por qué se conserva una copia del estado original? Ejecuta `pnpm test` y revisa los casos de migración, aislamiento y reset.
+
+### 00008 — Stateful Mock Engine
+
+Sigue el flujo de `MockRuntimeController` cuando no existe un mock estático exacto. Observa la resolución de colección/ruta, `CollectionsService` y `queryRecords`. Una misma ruta acepta distintos métodos HTTP, cada uno con semántica propia.
+
+**Ejercicio:** simula un catálogo de tres productos desde Postman, Swagger o el probador de Angular. Usa POST, PATCH, PUT y DELETE, luego prueba filtros y paginación. Explica la diferencia entre reemplazar y actualizar parcialmente un registro. Crea un mock estático que coincida con GET de un producto y predice qué respuesta gana. Revisa los resultados con tu mentor antes de la fase 3.

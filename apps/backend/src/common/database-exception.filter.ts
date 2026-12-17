@@ -11,6 +11,8 @@ export class DatabaseExceptionFilter implements ExceptionFilter {
     const code = exception instanceof Prisma.PrismaClientKnownRequestError ? exception.code : exception.errorCode;
     if (code === 'P2002') {
       response.status(409).json({ statusCode: 409, message: 'A resource with this identifier already exists' });
+    } else if (code === 'P2034') {
+      response.status(409).json({ statusCode: 409, message: 'Concurrent storage update; retry the request' });
     } else if (code === 'P2003' || code === 'P2014') {
       response.status(409).json({ statusCode: 409, message: 'The resource is referenced by another resource' });
     } else if (code === 'P2025') {

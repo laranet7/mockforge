@@ -1,0 +1,50 @@
+<section class="page-heading">
+  <div><p class="eyebrow">{{ i18n.t('Management') }}</p><h1>{{ i18n.t('Projects') }}</h1><p class="page-description">{{ i18n.t('Manage projects and their environments.') }}</p></div>
+  <button class="primary" (click)="open('project')"><span>+</span> {{ i18n.t('New project') }}</button>
+</section>
+@if (error()) { <div class="alert" role="alert">{{ i18n.t(error()) }} <button class="text-button" (click)="load()">{{ i18n.t('Retry') }}</button></div> }
+<div class="projects-layout">
+  <section class="panel project-list">
+    <div class="panel-head"><h2>{{ i18n.t('All projects') }} <span class="count">{{ projects().length }}</span></h2></div>
+    <div class="search-wrap"><input type="search" [attr.aria-label]="i18n.t('Search projects')" [placeholder]="i18n.t('Search projects')" [value]="search()" (input)="search.set($any($event.target).value)"></div>
+    @if (loading()) { <div class="empty-state">{{ i18n.t('Loading…') }}</div> }
+    @else if (!projects().length) { <div class="empty-state"><div class="empty-symbol">▦</div><strong>{{ i18n.t('No projects yet') }}</strong><p>{{ i18n.t('Create a project to start making mocks.') }}</p></div> }
+    @else if (!filtered().length) { <div class="empty-state">{{ i18n.t('No matching projects') }}</div> }
+    @for (project of filtered(); track project.id) {
+      <button class="project-row" [class.selected]="selected()?.id === project.id" (click)="select(project)">
+        <span class="project-icon">{{ project.name.slice(0, 2).toUpperCase() }}</span><span class="project-label"><strong>{{ project.name }}</strong><code>{{ project.slug }}</code></span><span class="chevron">›</span>
+      </button>
+    }
+  </section>
+  <section class="panel environments-panel">
+    @if (selected(); as p) {
+      <div class="panel-head project-detail"><div><p class="eyebrow">{{ i18n.t('Project') }}</p><h2>{{ p.name }}</h2><code class="muted">{{ p.slug }}</code></div>
+        <div class="inline-actions"><button class="secondary" (click)="open('project', p)">{{ i18n.t('Edit') }}</button><button class="danger-ghost" (click)="ask('project', p)">{{ i18n.t('Delete') }}</button></div></div>
+      <div class="panel-subhead"><h3>{{ i18n.t('Environments') }} <span class="count">{{ environments().length }}</span></h3><button class="secondary" (click)="open('environment')">+ {{ i18n.t('New environment') }}</button></div>
+      @if (loadingEnvironments()) { <div class="empty-state">{{ i18n.t('Loading…') }}</div> }
+      @else if (!environments().length) { <div class="empty-state"><div class="empty-symbol">⊞</div><strong>{{ i18n.t('No environments yet') }}</strong><p>{{ i18n.t('Create an environment to isolate mock APIs.') }}</p></div> }
+      @for (env of environments(); track env.id) {
+        <div class="environment-row"><div class="env-icon">⌘</div><div class="grow"><strong>{{ env.name }}</strong><code>{{ env.slug }}</code></div>
+          <div class="inline-actions"><button class="text-button" (click)="open('environment', env)">{{ i18n.t('Edit') }}</button><button class="danger-ghost" (click)="ask('environment', env)">{{ i18n.t('Delete') }}</button><a class="secondary open-link" [routerLink]="['/workspace', p.id, env.id, 'endpoints']">{{ i18n.t('Open') }} ›</a></div></div>
+      }
+    } @else { <div class="empty-state tall"><div class="empty-symbol">⊞</div><strong>{{ i18n.t('Select a project') }}</strong><p>{{ i18n.t('Select an environment to open the workspace.') }}</p></div> }
+  </section>
+</div>
+@if (modal(); as m) {
+  <mf-modal [title]="i18n.t(m.kind === 'project' ? (m.resource ? 'Edit project' : 'New project') : (m.resource ? 'Edit environment' : 'New environment'))" (closed)="!busy() && modal.set(null)">
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <div class="dialog-body form-stack">
+        <label>{{ i18n.t('Name') }}<input formControlName="name" (input)="suggest()" maxlength="100" required></label>
+        <label>{{ i18n.t('Slug') }}<input formControlName="slug" maxlength="64" required><small>{{ i18n.t('Lowercase letters, numbers and single hyphens.') }}</small></label>
+        @if (modalError()) { <div class="alert" role="alert">{{ i18n.t(modalError()) }}</div> }
+      </div>
+      <footer class="dialog-foot"><button type="button" class="secondary" (click)="modal.set(null)" [disabled]="busy()">{{ i18n.t('Cancel') }}</button><button type="submit" class="primary" [disabled]="form.invalid || busy()">{{ i18n.t(busy() ? 'Saving…' : 'Save') }}</button></footer>
+    </form>
+  </mf-modal>
+}
+@if (confirmation(); as item) {
+  <mf-modal [title]="i18n.t(item.kind === 'project' ? 'Delete project?' : 'Delete environment?')" (closed)="!busy() && confirmation.set(null)">
+    <div class="dialog-body"><strong>{{ item.resource.name }}</strong><p>{{ i18n.t('This action cannot be undone. Existing children must be deleted first.') }}</p>@if (modalError()) { <div class="alert" role="alert">{{ i18n.t(modalError()) }}</div> }</div>
+    <footer class="dialog-foot"><button class="secondary" (click)="confirmation.set(null)" [disabled]="busy()">{{ i18n.t('Cancel') }}</button><button class="danger" (click)="remove()" [disabled]="busy()">{{ i18n.t('Delete') }}</button></footer>
+  </mf-modal>
+}

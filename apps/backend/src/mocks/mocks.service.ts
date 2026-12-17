@@ -26,9 +26,8 @@ export class MocksService {
     return publicDefinition(await this.repository.update(projectId, environmentId, id, updateDefinition(current, dto)));
   }
   async delete(projectId: string, environmentId: string, id: string): Promise<void> { await this.repository.delete(projectId, environmentId, id); }
-  async resolve(projectSlug: string, environmentSlug: string, method: string, path: string) {
+  async tryResolve(projectSlug: string, environmentSlug: string, method: string, path: string) {
     const endpoint = await this.repository.match(projectSlug, environmentSlug, method, path);
-    if (!endpoint) throw new NotFoundException('Mock endpoint not found');
-    return publicDefinition(endpoint);
+    return endpoint ? publicDefinition(endpoint) : null;
   }
 }
