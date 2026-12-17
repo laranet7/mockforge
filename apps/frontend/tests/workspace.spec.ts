@@ -197,3 +197,36 @@ test('proxies Swagger and its assets on the same origin as the workspace', async
   expect(css.ok()).toBe(true);
   expect(css.headers()['content-type']).toContain('text/css');
 });
+
+test('phase four workspace supports inspector, synthetic auth and portable import', async ({page})=>{
+  await createWorkspace(page,'Phase Four UI');
+  await page.getByRole('link',{name:'Request inspector',exact:true}).click();
+  await page.getByLabel('Enable capture').check();
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Save',exact:true})).toBeEnabled();
+  await page.getByRole('link',{name:'Mock authentication',exact:true}).click();
+  await page.getByLabel('Enable mock authentication').check();
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Save',exact:true})).toBeEnabled();
+  await page.getByLabel('Username',{exact:true}).fill('ui.reader');
+  await page.getByLabel('Password',{exact:true}).fill('synthetic-password');
+  await page.getByLabel('Roles (comma-separated)').fill('reader');
+  await page.getByRole('button',{name:'Create user'}).click();
+  await expect(page.getByRole('row').filter({hasText:'ui.reader'})).toBeVisible();
+  const base=await page.getByTestId('runtime-url').textContent();
+  const path=new URL(base!).pathname;
+  const response=await page.request.post(path+'/auth/login',{data:{username:'ui.reader',password:'synthetic-password'}});
+  expect(response.status()).toBe(200);
+  await page.getByRole('link',{name:'Request inspector',exact:true}).click();
+  await expect(page.getByRole('row').filter({hasText:'/auth/login'})).toBeVisible();
+  await page.getByRole('link',{name:'Back to projects'}).click();
+  await page.getByRole('button',{name:'Import and export'}).click();
+  await page.getByLabel('Import format').selectOption('openapi');
+  await page.getByLabel('Name',{exact:true}).fill('UI OpenAPI');
+  await page.getByLabel('Slug',{exact:true}).fill('ui-openapi');
+  await page.getByLabel('JSON data',{exact:true}).fill(JSON.stringify({openapi:'3.0.3',paths:{'/data':{get:{responses:{200:{content:{'application/json':{example:{ok:true}}}}}}}}}));
+  await page.getByRole('button',{name:'Import',exact:true}).click();
+  await expect(page.getByText('Import warnings',{exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'UI OpenAPI',exact:true})).toBeVisible();
+  expect(await (await page.request.get('/mock/ui-openapi/dev/data')).json()).toEqual({ok:true});
+});

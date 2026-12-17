@@ -28,6 +28,12 @@ model Environment {
   collections Collection[]
   requireApiKey Boolean @default(false)
   apiKeys MockApiKey[]
+  inspectorEnabled Boolean @default(false)
+  inspectorBodies Boolean @default(false)
+  mockAuthEnabled Boolean @default(false)
+  mockAuthPolicies String @default("[]")
+  mockAuthTtl Int @default(900)
+  mockUsers MockUser[]
 
   @@unique([projectId, slug])
 }
@@ -93,4 +99,17 @@ model MockApiKey {
   createdAt DateTime @default(now())
 
   @@index([environmentId])
+}
+
+
+model MockUser {
+  id String @id @default(uuid())
+  environmentId String
+  environment Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  username String
+  passwordHash String
+  rolesJson String @default("[]")
+  permissionsJson String @default("[]")
+  blocked Boolean @default(false)
+  @@unique([environmentId, username])
 }

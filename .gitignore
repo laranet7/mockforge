@@ -17,3 +17,6 @@ coverage/
 out-tsc/
 playwright-report/
 test-results/
+
+# Local SQLite backups
+backups/

@@ -11,6 +11,8 @@
       <a [routerLink]="['/workspace', p.id, e.id, 'endpoints']" [class.active]="section() === 'endpoints'" [attr.aria-current]="section() === 'endpoints' ? 'page' : null">{{ i18n.t('Static endpoints') }} <span class="count">{{ endpoints().length }}</span></a>
       <a [routerLink]="['/workspace', p.id, e.id, 'collections']" [class.active]="section() === 'collections'" [attr.aria-current]="section() === 'collections' ? 'page' : null">{{ i18n.t('Collections') }} <span class="count">{{ collections().length }}</span></a>
       <a [routerLink]="['/workspace', p.id, e.id, 'access']" [class.active]="section() === 'access'" [attr.aria-current]="section() === 'access' ? 'page' : null">{{ i18n.t('Runtime access') }}</a>
+      <a [routerLink]="['/workspace', p.id, e.id, 'inspector']" [class.active]="section() === 'inspector'" [attr.aria-current]="section() === 'inspector' ? 'page' : null">{{ i18n.t('Request inspector') }}</a>
+      <a [routerLink]="['/workspace', p.id, e.id, 'auth']" [class.active]="section() === 'auth'" [attr.aria-current]="section() === 'auth' ? 'page' : null">{{ i18n.t('Mock authentication') }}</a>
     </nav>
     @if (section() === 'endpoints') {
       <section class="panel endpoint-panel">
@@ -28,6 +30,10 @@
           </tbody></table></div>
         }
       </section>
+    } @else if (section() === 'inspector') {
+      <mf-inspector [path]="path()"></mf-inspector>
+    } @else if (section() === 'auth') {
+      <mf-mock-auth [path]="path()" [base]="url()"></mf-mock-auth>
     } @else if (section() === 'access') {
       <mf-runtime-settings [path]="path()"></mf-runtime-settings>
     } @else {

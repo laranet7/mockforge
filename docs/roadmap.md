@@ -8,6 +8,8 @@
 | 3A | 0.3 | 00014 | Local Docker Compose testing (advanced at maintainer request) |
 | 3B | 0.3 | 00015 | Bilingual in-app guide and synthetic demo project |
 | 3B fix | 0.3 | 00016 | Stable documentation navigation |
-| 4 | 1.0 | 00017–00021 | Request inspector, import/export, OpenAPI, production readiness, release |
+| 4 | 1.0.0-rc.1 | 00017–00022 | Request inspector, simulated authentication, import/export, OpenAPI, local readiness, release candidate |
 
 Phases 1–3 were merged into develop with maintainer authorization. Phase 3A provides local container packaging ahead of the remaining Phase 4 features. Manual acceptance and archival remain separate. Merge in dependency order. Run locally without external database servers; keep the management API independent of the fake API runtime. Model future collections as generic records, without a physical table per fake endpoint. Optional team login and mock authentication are different concerns. Defer PostgreSQL, Redis and background jobs until justified.
+
+Phase 4 local checks passed. Docker acceptance, external deployment hardening, stable publication and archival remain pending.

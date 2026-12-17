@@ -14,6 +14,9 @@ The application includes the same guide at http://127.0.0.1:4200/guide. In the a
 - [Matching rules](#matching-rules)
 - [Network simulation](#network-simulation)
 - [Authentication & API keys](#runtime-access)
+- [Request inspector](#request-inspector)
+- [Mock authentication](#mock-authentication)
+- [Project import & export](#portability)
 - [Client integration](#integration)
 - [Local setup & troubleshooting](#local-setup)
 
@@ -350,6 +353,109 @@ curl.exe -i -H "X-Mock-Api-Key: YOUR_LOCAL_KEY" "http://127.0.0.1:3000/mock/demo
 ```
 
 > **Keep in mind:** Never commit or paste actual keys into shared documentation, URLs or logs. The demo does not enable keys or create any credentials. For Docker admin login, see Local setup.
+
+<a id="request-inspector"></a>
+## Request inspector
+
+Inspect recent mock traffic and response selection.
+
+1. Open an environment and select Request inspector. Enable capture and save. For synthetic payloads only, optionally enable JSON previews.
+2. Send a request to an existing mock; then return to the inspector and press Refresh. Filter by method, path or exact HTTP status; expand Details to see the recorded metadata.
+3. Use Clear history to remove captured rows for this environment; disabling capture or body previews also clears history.
+
+**Send a sample request**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/countries"
+```
+
+> **Keep in mind:** Memory-only history: at most 200 requests per environment, 1000 globally, 24 hours. Restart clears it. Only selected headers and query names are recorded. Credential-like JSON fields are redacted, but arbitrary sensitive text cannot be reliably detected. Authentication bodies are never captured. Use synthetic data only.
+
+<a id="mock-authentication"></a>
+## Mock authentication
+
+Exercise login, tokens, role checks and logout.
+
+This feature simulates the authentication of your application. It is independent of the MockForge administrator login. If the environment requires an API key, clients must still send X-Mock-Api-Key on every mock route, including login and refresh.
+
+1. Open Mock authentication in your environment. Enable the engine, choose a token lifetime, paste the policy below and save. /auth/* is reserved while enabled.
+2. Create the synthetic user demo.reader with password synthetic-password, role reader and permission products.read. Use a product collection from the demo or create GET /api/products.
+3. Run the PowerShell example, then try the protected route without a token (401), with a user missing the role or permission (403), or after logout (401). Blocking or deleting a user revokes their sessions.
+
+**Protected paths**
+
+```json
+[
+  {
+    "path": "/api/products",
+    "roles": [
+      "reader"
+    ],
+    "permissions": [
+      "products.read"
+    ]
+  }
+]
+```
+
+**Login, call a protected API, refresh, logout**
+
+```powershell
+$base = "http://127.0.0.1:3000/mock/demo-store/dev"
+$session = Invoke-RestMethod -Method Post -Uri "$base/auth/login" -ContentType "application/json" -Body (@{username="demo.reader";password="synthetic-password"} | ConvertTo-Json)
+$headers = @{Authorization="Bearer $($session.accessToken)"}
+Invoke-RestMethod -Uri "$base/auth/me" -Headers $headers
+Invoke-RestMethod -Uri "$base/api/products" -Headers $headers
+$session = Invoke-RestMethod -Method Post -Uri "$base/auth/refresh" -ContentType "application/json" -Body (@{refreshToken=$session.refreshToken} | ConvertTo-Json)
+$headers = @{Authorization="Bearer $($session.accessToken)"}
+Invoke-RestMethod -Method Post -Uri "$base/auth/logout" -Headers $headers
+```
+
+> **Keep in mind:** The engine uses signed synthetic JWT access tokens and rotating opaque refresh tokens. The longest policy path prefix wins; any listed role and all listed permissions are required. Empty lists require only authentication. Sessions expire after 24 hours, are limited to 1000 globally, and are invalidated on server restart. Password hashes persist; credentials and JWTs are not production identities.
+
+<a id="portability"></a>
+## Project import & export
+
+Share a reusable project or create mocks from OpenAPI.
+
+1. Go to Projects and select a project. Open Import and export and choose Download JSON. Include current collection records only if you need them; otherwise imported collections start from their initial snapshot.
+2. Choose MockForge JSON, select the file, enter a new unused slug, optionally a new name, and click Import. Verify the new environment and its runtime URL.
+3. For OpenAPI, select OpenAPI 3 JSON, enter a project name and slug, paste the example below and click Import. Open the new Development environment and test GET /api/products.
+
+**OpenAPI sample**
+
+```json
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Synthetic products",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/products": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "id": 1,
+                    "name": "Demo notebook"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+> **Keep in mind:** JSON only, up to 240 KiB. Import never overwrites a project. Managed credentials, mock auth settings/users, keys and inspector history are excluded. Review custom payloads before sharing. OpenAPI 3.0/3.1 imports supported literal GET/POST/PUT/PATCH/DELETE paths and successful response examples; unsupported methods, parameterized paths and referenced operations are skipped. No external access or reference resolution. Without an example the generated default is null.
 
 <a id="integration"></a>
 ## Client integration
