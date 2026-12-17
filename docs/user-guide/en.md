@@ -17,6 +17,12 @@ The application includes the same guide at http://127.0.0.1:4200/guide. In the a
 - [Request inspector](#request-inspector)
 - [Mock authentication](#mock-authentication)
 - [Project import & export](#portability)
+- [Dynamic paths & request templates](#dynamic-paths)
+- [Visual generator & schema](#visual-generator)
+- [Stateful response sequences](#response-sequences)
+- [Postman collection import](#postman-import)
+- [Selective upstream fallback](#upstream-proxy)
+- [Simulated webhooks](#simulated-webhooks)
 - [Client integration](#integration)
 - [Local setup & troubleshooting](#local-setup)
 
@@ -97,7 +103,7 @@ A static mock answers a specific HTTP method and exact path. It does not change 
 curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/countries"
 ```
 
-> **Keep in mind:** Paths are case-sensitive and literal, without trailing slash or route parameters. For a 204, 205 or 304 response, set JSON to null. Exact enabled static endpoints take precedence over collection routes.
+> **Keep in mind:** Literal paths are case-sensitive, without trailing slash. Named parameters are supported as explained in Dynamic paths & request templates. For a 204, 205 or 304 response, set JSON to null. Exact enabled static endpoints take precedence over collection routes.
 
 <a id="collections"></a>
 ## Collections & CRUD
@@ -456,6 +462,210 @@ Share a reusable project or create mocks from OpenAPI.
 ```
 
 > **Keep in mind:** JSON only, up to 240 KiB. Import never overwrites a project. Managed credentials, mock auth settings/users, keys and inspector history are excluded. Review custom payloads before sharing. OpenAPI 3.0/3.1 imports supported literal GET/POST/PUT/PATCH/DELETE paths and successful response examples; unsupported methods, parameterized paths and referenced operations are skipped. No external access or reference resolution. Without an example the generated default is null.
+
+<a id="dynamic-paths"></a>
+## Dynamic paths & request templates
+
+Return responses using values from a mock request.
+
+1. In an environment, open Static endpoints → New endpoint. Choose GET, enter /api/users/:id and select Request template as response mode.
+2. Paste the template below into Response JSON and save. In Test, replace the example parameter with a synthetic ID, add ?view=summary and send.
+3. Optionally add a matching rule with when.params.id set to special to supply a specific response.
+
+**Request-based JSON**
+
+```json
+{
+  "id": {
+    "$request": "params.id"
+  },
+  "view": {
+    "$request": "query.view"
+  }
+}
+```
+
+**Request with a synthetic ID**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/users/42?view=summary"
+```
+
+**Expected response**
+
+```json
+{
+  "id": "42",
+  "view": "summary"
+}
+```
+
+> **Keep in mind:** An active exact method/path wins, then the most specific active parameterized definition, then collections, then explicitly enabled upstream fallback. Equivalent path shapes are rejected per method/environment. Parameters accept URL-safe literal segments, not encoded slashes or arbitrary regex. Query and path markers read single scalar values; body markers can read nested object fields. Missing or non-scalar values return null. Sensitive field names are rejected. No executable expressions.
+
+<a id="visual-generator"></a>
+## Visual generator & schema
+
+Build generated JSON and its structural JSON Schema without writing marker objects.
+
+1. Create GET /api/generated and choose Generated JSON as response mode. Expand Visual generator and schema.
+2. Set the number of records to 3. Add id with uuid, name with name, and price with integer; set min 10 and max 100. A record count of 0 produces one object.
+3. Click Preview schema to inspect the structural schema, optionally copy it, then click Apply generator. Save the endpoint and request it twice.
+
+**Generated template**
+
+```json
+{
+  "$generate": "repeat",
+  "count": 3,
+  "template": {
+    "id": {
+      "$generate": "uuid"
+    },
+    "name": {
+      "$generate": "name"
+    },
+    "price": {
+      "$generate": "integer",
+      "min": 10,
+      "max": 100
+    }
+  }
+}
+```
+
+**Generate a fresh sample**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/generated"
+```
+
+> **Keep in mind:** Supported field generators are uuid, name, email, integer, boolean, timestamp and choice. Choice takes a literal JSON array. The builder outputs the existing generated JSON format and matching JSON Schema; it is not a general-purpose schema importer. Generated responses still obey the 128 KiB server limit.
+
+<a id="response-sequences"></a>
+## Stateful response sequences
+
+Simulate a workflow progressing through HTTP responses.
+
+1. Create GET /api/jobs/:id. Keep the default response as JSON and select Response sequence.
+2. Paste the steps below and select Hold last response. Save, call the route three times and observe HTTP 202, 200, 200.
+3. Use Reset sequence on the endpoint row to start from step one again. Choose Cycle responses to repeat the sequence instead.
+
+**Sequence steps (JSON array)**
+
+```json
+[
+  {
+    "statusCode": 202,
+    "response": {
+      "state": "pending"
+    }
+  },
+  {
+    "statusCode": 200,
+    "response": {
+      "state": "ready"
+    }
+  }
+]
+```
+
+**Run this request repeatedly**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/jobs/1"
+```
+
+> **Keep in mind:** Sequence progress is persisted per endpoint, not per parameter value or caller. Up to 20 steps; each can use static, generated or template mode. Matching rules override sequences; simulated network failures do not advance them. Changing the sequence or its behavior resets the index. Importing a project restores definitions, not progress.
+
+<a id="postman-import"></a>
+## Postman collection import
+
+Reuse saved HTTP response examples from a Postman collection.
+
+1. Export a collection as Postman Collection v2.1 JSON. In Projects → Import and export, select Postman v2.1 JSON.
+2. Enter a new project name and unused slug (for example postman-demo), then upload or paste the JSON below and choose Import.
+3. Open its Development environment and call GET /api/items. Review import warnings for skipped or duplicate operations.
+
+**Postman sample**
+
+```json
+{
+  "info": {
+    "name": "Synthetic items",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "List items",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "https://example.invalid/api/items",
+          "path": [
+            "api",
+            "items"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "Demo example",
+          "code": 200,
+          "body": "[{\"id\":1,\"name\":\"Demo\"}]"
+        }
+      ]
+    }
+  ]
+}
+```
+
+> **Keep in mind:** JSON only, maximum 240 KiB. Nested folders are supported; literal and named parameter paths are imported. The first supported saved JSON response is used or null with a warning if missing. Scripts, request authentication, upstream hosts, environment variables and unsupported methods are not executed or imported.
+
+<a id="upstream-proxy"></a>
+## Selective upstream fallback
+
+Override selected routes locally; forward approved unmatched requests.
+
+For a synthetic service you control, set MOCKFORGE_OUTBOUND_ORIGINS in the backend environment (root .env with Docker). Use exact HTTP(S) origins, comma-separated, without paths. Restart or recreate the backend. An empty list disables network calls. In Docker, choose an origin reachable from the container; for a host service on Docker Desktop this could be host.docker.internal.
+
+**Example operator configuration (replace port with your test service)**
+
+```sh
+MOCKFORGE_OUTBOUND_ORIGINS=http://host.docker.internal:8085
+```
+
+1. Create an API key in Runtime access, copy its value locally, and enable Require API key.
+2. Open Outbound API tools, select an allowed origin, enable fallback, set methods GET and prefixes /api, then Save.
+3. Call a path provided by your test upstream, then create an active local endpoint for the same method/path. The next request returns your mock instead.
+
+**Call a test upstream through MockForge (replace key locally)**
+
+```bash
+curl.exe -i -H "X-Mock-Api-Key: YOUR_LOCAL_KEY" "http://127.0.0.1:3000/mock/demo-store/dev/api/upstream-example"
+```
+
+> **Keep in mind:** Only the configured methods and literal path prefixes are forwarded. GET is the recommended starting point; mutations must be explicitly selected and may change the upstream. No auth headers, cookies, API keys or redirects forwarded. Common credential-like query/body fields are rejected; use synthetic data only. JSON response limit 128 KiB, request JSON 64 KiB, timeout 5 seconds, eight concurrent outbound operations globally. Never allowlist production or untrusted origins.
+
+<a id="simulated-webhooks"></a>
+## Simulated webhooks
+
+Manually deliver a synthetic event to an approved receiver.
+
+1. Start a test HTTP receiver you control and allowlist its exact origin as described in Selective upstream fallback.
+2. In Outbound API tools, enter a webhook name, allowed origin, literal destination path /events and the event JSON below. Enable and save.
+3. Click Send event and confirm the destination. Inspect the receiver and delivery status/latency in the UI. Disable the webhook to prevent further delivery.
+
+**Synthetic event**
+
+```json
+{
+  "event": "order.created",
+  "orderId": "demo-1",
+  "status": "created"
+}
+```
+
+> **Keep in mind:** Delivery is an explicit management action. No automatic triggers, signing or persistent delivery retries are provided. The same allowlist, five-second timeout, credential-field checks and concurrency cap apply; only status and duration are reported. Webhook settings and proxy destinations are excluded from project exports.
 
 <a id="integration"></a>
 ## Client integration

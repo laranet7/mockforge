@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0-rc.2 (2026-12-17)
+
+- Named route parameters and safe request-based template JSON.
+- Visual generated JSON and structural JSON Schema builder.
+- Persistent per-endpoint response sequences, hold/cycle/reset.
+- Postman collection v2.1 JSON example import into isolated projects.
+- Explicitly allowlisted upstream fallback with local mock precedence; manual simulated webhook sends. Network access remains off by default.
+- Forward SQLite migration, bilingual guides, learning exercises and 29 OpenSpec changes.
+
+Development release candidate; actual Docker acceptance and stable publication pending.
+
 ## 1.0.0-rc.1 (2026-12-17)
 
 - Opt-in bounded request inspector, response selection, status/path/method filters and JSON previews.

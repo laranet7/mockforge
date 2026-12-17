@@ -1,6 +1,6 @@
 # MockForge
 
-A self-hosted HTTP API mocking tool for developers and testers. Version 1.0.0-rc.1 adds a bounded request inspector, mock authentication, portable project JSON, limited OpenAPI 3 import and database readiness to the Angular/NestJS/SQLite local mock server. It remains local-only; see the [release candidate verification](docs/phase-4-verification.md) and [changelog](CHANGELOG.md).
+A self-hosted HTTP API mocking tool for developers and testers. Version 1.0.0-rc.2 adds parameterized paths, request templates, visual generation with JSON Schema, persistent response sequences, Postman collection import, opt-in upstream fallback and simulated webhooks to the Angular/NestJS/SQLite local mock server. It remains local-only; see the [release candidate verification](docs/phase-5-verification.md) and [changelog](CHANGELOG.md).
 
 ## Quick start with Docker
 
@@ -68,7 +68,7 @@ In Swagger, POST a new project to `/api/projects` with `{"name":"Demo store","sl
 
 Call `http://127.0.0.1:3000/mock/demo-store/dev/api/products` in your browser or HTTP client. The response contains the configured array. `projectId` and `environmentId` are management identifiers, while runtime URLs use slugs. Definitions are persisted and can be patched, disabled or deleted without restarting. Each method/path is unique within its environment.
 
-Static mocks provide exact literal path matching (case-sensitive, no parameter patterns or trailing slash). GET, POST, PUT, PATCH and DELETE return configured responses, even if the same path exists in another environment. Query values and request bodies do not select a different response unless matching rules are configured. POST and DELETE mock calls do not mutate any records. For state-aware CRUD, create a collection as described below. Enabled static exact method/path definitions take precedence over the collection engine. Use JSON `null` for 204, 205 or 304. HTTP response headers permit `x-*` metadata (with server-instruction exclusions), `cache-control`, `retry-after` and `etag`. Content type is managed by the server. Delay is 0–5000 ms, request limit 256 KiB, response limit 128 KiB, max JSON depth 32. Namespace slugs use lowercase letters, digits and single hyphens. To delete a nonempty project or environment, delete children explicitly first; accidental cascading deletion is blocked.
+Endpoints support exact literal path matching and named whole-segment parameters such as /users/:id (case-sensitive, no trailing slash). GET, POST, PUT, PATCH and DELETE return configured responses, even if the same path exists in another environment. Matching rules can select by path parameter, query, header or request body, and template responses can read safe scalar request values. POST and DELETE endpoint calls do not mutate collection records; response sequences may advance their own endpoint cursor. For state-aware CRUD, create a collection as described below. Enabled exact method/path definitions take precedence over parameterized routes, then the collection engine. Use JSON `null` for 204, 205 or 304. HTTP response headers permit `x-*` metadata (with server-instruction exclusions), `cache-control`, `retry-after` and `etag`. Content type is managed by the server. Delay is 0–5000 ms, request limit 256 KiB, response limit 128 KiB, max JSON depth 32. Namespace slugs use lowercase letters, digits and single hyphens. To delete a nonempty project or environment, delete children explicitly first; accidental cascading deletion is blocked.
 
 ## Persistent collections
 
@@ -147,6 +147,16 @@ In an environment, use **Request inspector** to enable opt-in capture, filter re
 **Mock authentication** lets you create synthetic users, reserve /auth/login, /auth/refresh, /auth/me and /auth/logout, and protect path prefixes with role/permission policies. This is not administrator login or an identity provider. The [bilingual guides](docs/user-guide/en.md) show the full login and refresh flow.
 
 In **Projects → Import and export**, download a versioned JSON bundle, optionally with current records, or import into a new project slug. OpenAPI 3.0/3.1 JSON import supports literal methods/paths and response examples; no network access or reference resolution. Managed secrets and traffic are omitted. Maximum bundle size is 240 KiB.
+
+## Phase 5 advanced mocks
+
+- Use /users/:id as an endpoint path. Select **Request template** and set response {"id":{"$request":"params.id"}}. Exact routes win; equally shaped parameter routes in one environment/method are rejected.
+- Select **Generated JSON → Visual generator and schema** to build fields, preview/copy their structural JSON Schema and apply the generator template.
+- In **Response sequence**, configure ordered JSON steps with HTTP status and response; choose hold-last or cycle and reset from the endpoint row. Cursor is persisted per endpoint.
+- **Import and export → Postman v2.1 JSON** imports stored response examples into a new project. No scripts, variables, credentials or remote calls.
+- **Outbound API tools** allows narrowly scoped fallback and manual webhook sends to exact origins approved in MOCKFORGE_OUTBOUND_ORIGINS. Empty disables egress. A runtime API key is required for the proxy; choose methods and prefixes explicitly. Never use production or untrusted origins. The mock engine and collections take priority. Outbound credentials/cookies are not forwarded; redirects are blocked.
+
+See the [bilingual guide](docs/user-guide/en.md) for examples, [Spanish guide](docs/user-guide/es.md) and [Docker acceptance](docs/phase-5-verification.md).
 
 ## Development and verification
 

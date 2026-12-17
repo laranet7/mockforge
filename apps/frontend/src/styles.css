@@ -38,3 +38,8 @@ dialog{border:1px solid #d4e1e3;border-radius:12px;width:min(480px,calc(100vw - 
 .phase4-preview { max-height: 350px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 mf-project-tools { display: block; margin-bottom: 20px; }
 .tabs { flex-wrap: wrap; }
+
+.generator-builder { margin-block: 6px; }
+.generator-row { display:grid; grid-template-columns:minmax(100px,1fr) minmax(100px,1fr) auto; gap:8px; border-bottom:1px solid var(--border,#ddd); padding-block:8px; align-items:end; }
+.generator-row .generator-wide { grid-column:1/-1; }
+@media(max-width:650px){.generator-row{grid-template-columns:1fr;}.generator-row .generator-wide{grid-column:auto;}}

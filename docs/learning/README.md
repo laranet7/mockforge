@@ -112,3 +112,15 @@ Una aplicación con panel lateral y contenido de distinta longitud puede sufrir 
 - **00022 — Release.** Revisa la guía bilingüe y las pruebas de aceptación. Ejercicio: ejecuta `pnpm typecheck && pnpm test && pnpm docs:check` y registra resultados. ¿Por qué una versión candidata no equivale a una publicación estable?
 
 Revisión: comparte tus resultados antes de archivar los cambios.
+
+## Fase 5 · Mocks avanzados
+
+- **00023 — Rutas parametrizadas.** Revisa la forma normalizada e índice único de Prisma. Ejercicio: prueba /users/:id y /users/me. ¿Cómo se resuelve una colisión de dos rutas?
+- **00024 — Plantillas.** Revisa la evaluación de marcadores de propiedad, sin JavaScript. Ejercicio: reproduce un ID y una consulta en una respuesta y prueba una propiedad ausente. ¿Por qué no se aceptan objetos completos ni encabezados?
+- **00025 — Generador visual.** Construye tres campos sintéticos con tipos distintos, aplica el template y compara su resultado con el esquema. ¿Qué diferencia hay entre un generador y un contrato JSON Schema?
+- **00026 — Secuencias.** Define 202 → 200 y usa el modo ciclo con llamadas concurrentes. ¿Por qué una operación compare-and-set evita que dos solicitudes consuman el mismo paso intermedio?
+- **00027 — Postman.** Importa una colección local JSON con dos ejemplos. ¿Qué información debe omitirse al portar una definición?
+- **00028 — Proxy.** Configura un receptor sintético local y lista un origen permitido. Da prioridad a un mock específico. ¿Por qué exigir clave para el fallback y bloquear redirecciones?
+- **00029 — Webhooks.** Configura un evento sintético y envíalo a tu receptor autorizado. Compara estado, latencia y cuerpo recibido. ¿Por qué limitar tiempo y concurrencia?
+
+Verificación: pnpm typecheck && pnpm test && pnpm docs:check. Revisa los resultados con el mantenedor antes de cerrar o archivar. Usa solo datos sintéticos.

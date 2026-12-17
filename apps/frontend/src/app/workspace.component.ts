@@ -8,13 +8,14 @@ import { JsonEditorComponent } from './json-editor.component';
 import { RuntimeSettingsComponent } from './runtime-settings.component';
 import { ModalComponent } from './modal.component';
 
+import { GeneratorBuilderComponent, OutboundToolsComponent } from './phase-five.component';
 import { InspectorComponent, MockAuthComponent } from './phase-four.component';
 
-type Section = 'endpoints' | 'collections' | 'access' | 'inspector' | 'auth';
+type Section = 'endpoints' | 'collections' | 'access' | 'inspector' | 'auth' | 'outbound';
 type EditModal = { kind: 'endpoint'; item?: Endpoint } | { kind: 'collection'; item?: Collection } | { kind: 'record'; item?: JsonRecord };
 interface Confirm { title: string; description: string; label: string; action: () => Promise<unknown>; reset?: boolean }
 
-@Component({ selector: 'mf-workspace', standalone: true, imports: [RouterLink, ReactiveFormsModule, JsonEditorComponent, ModalComponent, RuntimeSettingsComponent, InspectorComponent, MockAuthComponent], templateUrl: './workspace.component.html' })
+@Component({ selector: 'mf-workspace', standalone: true, imports: [RouterLink, ReactiveFormsModule, JsonEditorComponent, ModalComponent, RuntimeSettingsComponent, InspectorComponent, MockAuthComponent, GeneratorBuilderComponent, OutboundToolsComponent], templateUrl: './workspace.component.html' })
 export class WorkspaceComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly api = inject(ApiService);
@@ -58,12 +59,12 @@ export class WorkspaceComponent implements OnInit {
   private loadToken = 0;
   private recordsToken = 0;
   private ids = { projectId: '', environmentId: '' };
-  readonly endpointPanel = signal<'response' | 'rules' | 'network'>('response');
+  readonly endpointPanel = signal<'response' | 'rules' | 'network' | 'sequence'>('response');
   readonly mockForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]], method: ['GET', Validators.required], path: ['/api/products', Validators.required],
     statusCode: [200, [Validators.required, Validators.min(200), Validators.max(599)]], delayMs: [0, [Validators.required, Validators.min(0), Validators.max(5000)]],
     enabled: [true], response: ['[]', Validators.required], headers: ['{}', Validators.required],
-    responseMode: ['static'], rules: ['[]', Validators.required], jitterMs: [0, [Validators.required, Validators.min(0), Validators.max(5000)]], failureRate: [0, [Validators.required, Validators.min(0), Validators.max(100)]], failureStatus: [503]
+    responseMode: ['static'], rules: ['[]', Validators.required], sequence:['[]',Validators.required],sequenceMode:['hold'], jitterMs: [0, [Validators.required, Validators.min(0), Validators.max(5000)]], failureRate: [0, [Validators.required, Validators.min(0), Validators.max(100)]], failureStatus: [503]
   });
   readonly collectionForm = this.fb.group({ name: ['', Validators.required], basePath: ['/api/products', Validators.required], enabled: [true], initialRecords: ['[]'] });
   readonly recordForm = this.fb.group({ data: ['{}', Validators.required] });
@@ -73,7 +74,7 @@ export class WorkspaceComponent implements OnInit {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const p = params.get('projectId') ?? '', e = params.get('environmentId') ?? '';
       const section = params.get('section');
-      this.section.set(section === 'collections' || section === 'access' || section === 'inspector' || section === 'auth' ? section : 'endpoints');
+      this.section.set(section === 'collections' || section === 'access' || section === 'inspector' || section === 'auth' || section === 'outbound' ? section : 'endpoints');
       const changed = this.ids.projectId !== p || this.ids.environmentId !== e;
       this.ids = { projectId: p, environmentId: e };
       if (changed) { this.selectedId.set(null); this.closeAll(); ++this.recordsToken; this.project.set(null); this.environment.set(null); this.endpoints.set([]); this.collections.set([]); }
@@ -116,8 +117,8 @@ export class WorkspaceComponent implements OnInit {
   openEndpoint(item?: Endpoint) {
     this.modalError.set('');
     this.endpointPanel.set('response');
-    this.mockForm.reset(item ? { name: item.name, method: item.method, path: item.path, statusCode: item.statusCode, delayMs: item.delayMs, enabled: item.enabled, response: pretty(item.response), headers: pretty(item.headers), responseMode: item.responseMode, rules: pretty(item.rules), jitterMs: item.jitterMs, failureRate: item.failureRate, failureStatus: item.failureStatus }
-      : { name: '', method: 'GET', path: '/api/products', statusCode: 200, delayMs: 0, enabled: true, response: pretty([{ id: 1, name: 'Demo' }]), headers: '{}', responseMode: 'static', rules: '[]', jitterMs: 0, failureRate: 0, failureStatus: 503 });
+    this.mockForm.reset(item ? { name: item.name, method: item.method, path: item.path, statusCode: item.statusCode, delayMs: item.delayMs, enabled: item.enabled, response: pretty(item.response), headers: pretty(item.headers), responseMode: item.responseMode, rules: pretty(item.rules), sequence:pretty(item.sequence), sequenceMode:item.sequenceMode, jitterMs: item.jitterMs, failureRate: item.failureRate, failureStatus: item.failureStatus }
+      : { name: '', method: 'GET', path: '/api/products', statusCode: 200, delayMs: 0, enabled: true, response: pretty([{ id: 1, name: 'Demo' }]), headers: '{}', responseMode: 'static', rules: '[]', sequence:'[]',sequenceMode:'hold', jitterMs: 0, failureRate: 0, failureStatus: 503 });
     this.modal.set({ kind: 'endpoint', item });
   }
   openCollection(item?: Collection) {
@@ -141,7 +142,7 @@ export class WorkspaceComponent implements OnInit {
       if (modal.kind === 'endpoint') {
         if (this.mockForm.invalid) return;
         const form = this.mockForm.getRawValue();
-        const data = { ...form, response: this.parse(form.response), rules: this.parse(form.rules), headers: this.asObject(this.parse(form.headers), 'Headers must be a JSON object.') };
+        const data = { ...form, response: this.parse(form.response), rules: this.parse(form.rules), sequence:this.parse(form.sequence), headers: this.asObject(this.parse(form.headers), 'Headers must be a JSON object.') };
         const url = base + '/endpoints';
         if (modal.item) await this.api.patch(url + '/' + modal.item.id, data); else await this.api.post(url, data);
       } else if (modal.kind === 'collection') {
@@ -208,8 +209,9 @@ export class WorkspaceComponent implements OnInit {
   applyQuery() { this.recordPage.set(1); void this.loadRecords(); }
   nextPage(delta: number) { this.recordPage.set(Math.min(this.pageCount(), Math.max(1, this.recordPage() + delta))); void this.loadRecords(); }
   openTest(method: string, path: string) {
-    this.result.set(null); this.testError.set(''); this.testForm.reset({ method, path: this.base() + path, body: ['POST','PUT','PATCH'].includes(method) ? '{}' : '', headers: '{}', apiKey: '' }); this.testOpen.set(true);
+    this.result.set(null); this.testError.set(''); this.testForm.reset({ method, path: this.base() + path.replace(/:([A-Za-z_][A-Za-z0-9_]*)/g,'1'), body: ['POST','PUT','PATCH'].includes(method) ? '{}' : '', headers: '{}', apiKey: '' }); this.testOpen.set(true);
   }
+  async resetSequence(item:Endpoint){if(!window.confirm(this.i18n.t('Reset this response sequence?')))return;this.busy.set(true);try{await this.api.post(this.path()+'/endpoints/'+item.id+'/reset-sequence',{});await this.refresh();}catch(e){this.error.set(message(e));}finally{this.busy.set(false);}}
   formattedBody(body: string) { if (!body) return ''; try { return pretty(JSON.parse(body)); } catch { return body; } }
   async runTest() {
     if (this.testBusy() || this.testForm.invalid) return;

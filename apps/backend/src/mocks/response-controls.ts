@@ -1,10 +1,12 @@
 import { BadRequestException } from '@nestjs/common';
 import { randomInt, randomUUID } from 'node:crypto';
+import { validateTemplate } from '../phase-five/request-template';
+import { forbiddenField } from '../phase-five/dynamic-path';
 import type { Request } from 'express';
 
 type Scalar = string | number | boolean | null;
-type Conditions = { query?: Record<string, string>; headers?: Record<string, string>; body?: Record<string, Scalar> };
-export interface ResponseRule { when: Conditions; statusCode: number; response: unknown; responseMode: 'static' | 'generated' }
+type Conditions = { params?: Record<string,string>; query?: Record<string, string>; headers?: Record<string, string>; body?: Record<string, Scalar> };
+export interface ResponseRule { when: Conditions; statusCode: number; response: unknown; responseMode: 'static' | 'generated' | 'template' }
 const MAX = 128 * 1024;
 const bad = (message: string): never => { throw new BadRequestException(message); };
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -14,9 +16,9 @@ function exactKeys(value: Record<string, unknown>, allowed: string[]) {
   if (Object.keys(value).some(key => !allowed.includes(key))) bad('Unexpected rule or generator property');
 }
 function bodyless(status: number) { return [204, 205, 304].includes(status); }
-function validateMode(value: unknown): 'static' | 'generated' {
-  if (value === 'static' || value === 'generated') return value;
-  return bad('responseMode must be static or generated');
+function validateMode(value: unknown): 'static' | 'generated' | 'template' {
+  if (value === 'static' || value === 'generated' || value === 'template') return value;
+  return bad('responseMode must be static, generated or template');
 }
 /** Calculate an upper bound without expanding repeat templates or generating random values. */
 function estimate(value: unknown, depth = 0): number {
@@ -56,6 +58,7 @@ export function validateResponse(value: unknown, mode: unknown, status: number) 
   if (value === undefined || bytes(value) > MAX) bad('Response JSON must be at most 128 KiB');
   if (bodyless(status) && value !== null) bad('Status 204, 205 or 304 requires a null response');
   if (selected === 'generated' && estimate(value) > MAX) bad('Generated JSON may exceed 128 KiB');
+  if (selected === 'template') validateTemplate(value);
   return selected;
 }
 export function generate(value: unknown): unknown {
@@ -76,10 +79,10 @@ export function generate(value: unknown): unknown {
 }
 function parseConditions(value: unknown): Conditions {
   if (!object(value)) return bad('Rule when must be an object');
-  exactKeys(value, ['query','headers','body']);
+  exactKeys(value, ['query','headers','body','params']);
   const result: Conditions = {};
   let count = 0;
-  for (const field of ['query','headers','body'] as const) {
+  for (const field of ['query','headers','body','params'] as const) {
     if (!Object.hasOwn(value, field)) continue;
     const entries = value[field];
     if (!object(entries) || Object.keys(entries).length > 10) return bad('Use at most 10 conditions per category');
@@ -87,6 +90,7 @@ function parseConditions(value: unknown): Conditions {
     for (const [key, expected] of Object.entries(entries)) {
       const name = field === 'headers' ? key.toLowerCase() : key;
       if (!/^[a-zA-Z0-9_.-]{1,64}$/.test(name) || Object.hasOwn(normalized, name) || !scalar(expected) || (field !== 'body' && typeof expected !== 'string') || (typeof expected === 'string' && expected.length > 256)) return bad('Invalid rule condition');
+      if (field === 'params' && forbiddenField.test(name)) return bad('Invalid parameter condition');
       if (field === 'headers' && (!/^x-[a-z0-9-]+$/.test(name) || /(?:key|token|auth|cookie|secret|password|signature)/.test(name))) return bad('Use non-sensitive x-* request headers in matching rules');
       normalized[name] = expected; count++;
     }
@@ -111,9 +115,21 @@ function matchEntries(actual: unknown, expected?: Record<string, Scalar>): boole
   if (!expected || !Object.keys(expected).length) return true;
   return object(actual) && Object.entries(expected).every(([key, value]) => Object.hasOwn(actual, key) && actual[key] === value);
 }
-export function matchRule(rules: ResponseRule[], req: Request): ResponseRule | undefined {
-  return rules.find(rule => matchEntries(req.query, rule.when.query) && matchEntries(req.headers, rule.when.headers) && matchEntries(req.body, rule.when.body));
+export function matchRule(rules: ResponseRule[], req: Request, params:Record<string,string> = {}): ResponseRule | undefined {
+  return rules.find(rule => matchEntries(params,rule.when.params) && matchEntries(req.query, rule.when.query) && matchEntries(req.headers, rule.when.headers) && matchEntries(req.body, rule.when.body));
 }
 export function networkOutcome(baseDelay: number, jitter: number, rate: number, failureStatus: number) {
   return { delay: baseDelay + (jitter ? randomInt(jitter + 1) : 0), failure: rate && randomInt(100) < rate ? failureStatus : null };
+}
+
+export type SequenceStep = Omit<ResponseRule,'when'>;
+export function encodeSequence(value:unknown):string {
+  if(!Array.isArray(value)||value.length>20||bytes(value)>MAX)return bad('Sequence must contain at most 20 steps and 128 KiB');
+  return JSON.stringify(value.map((step):SequenceStep=>{
+    if(!object(step))return bad('Each sequence step must be an object');
+    exactKeys(step,['statusCode','response','responseMode']);
+    const status=step.statusCode;
+    if(typeof status!=='number'||!Number.isInteger(status)||status<200||status>599)return bad('Invalid sequence HTTP status');
+    return {statusCode:status,response:step.response,responseMode:validateResponse(step.response,step.responseMode??'static',status)};
+  }));
 }

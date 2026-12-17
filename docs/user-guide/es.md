@@ -17,6 +17,12 @@ La aplicación incluye esta misma guía en http://127.0.0.1:4200/guide. Dentro d
 - [Inspector de solicitudes](#request-inspector)
 - [Autenticación mock](#mock-authentication)
 - [Importar y exportar proyectos](#portability)
+- [Rutas dinámicas y plantillas](#dynamic-paths)
+- [Generador visual y esquema](#visual-generator)
+- [Secuencias de respuestas con estado](#response-sequences)
+- [Importar colecciones Postman](#postman-import)
+- [Proxy de respaldo selectivo](#upstream-proxy)
+- [Webhooks simulados](#simulated-webhooks)
 - [Integración con clientes](#integration)
 - [Instalación local y solución de problemas](#local-setup)
 
@@ -97,7 +103,7 @@ Un mock estático responde a un método HTTP y una ruta exacta. No modifica dato
 curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/countries"
 ```
 
-> **Ten en cuenta:** Las rutas distinguen mayúsculas, son literales y no admiten barra final ni parámetros de ruta. Para una respuesta 204, 205 o 304, usa JSON null. Los endpoints estáticos exactos habilitados tienen prioridad sobre las colecciones.
+> **Ten en cuenta:** Las rutas literales distinguen mayúsculas y no admiten barra final. Los parámetros nombrados se explican en Rutas dinámicas y plantillas. Para una respuesta 204, 205 o 304, usa JSON null. Los endpoints estáticos exactos habilitados tienen prioridad sobre las colecciones.
 
 <a id="collections"></a>
 ## Colecciones y CRUD
@@ -456,6 +462,210 @@ Comparte un proyecto reutilizable o crea mocks desde OpenAPI.
 ```
 
 > **Ten en cuenta:** Solo JSON, hasta 240 KiB. Importar nunca sobrescribe proyectos. Se excluyen credenciales administradas, configuración/usuarios de autenticación mock, claves e historial. Revisa los payloads personalizados antes de compartir. OpenAPI 3.0/3.1 importa rutas literales GET/POST/PUT/PATCH/DELETE y ejemplos de respuestas exitosas; se omiten métodos no admitidos, rutas parametrizadas y operaciones referenciadas. No hay acceso externo ni resolución de referencias. Sin ejemplo, la respuesta predeterminada es null.
+
+<a id="dynamic-paths"></a>
+## Rutas dinámicas y plantillas
+
+Devuelve respuestas usando valores de una solicitud mock.
+
+1. En un ambiente, abre Endpoints estáticos → Nuevo endpoint. Elige GET, escribe /api/users/:id y selecciona Plantilla de solicitud como modo de respuesta.
+2. Pega la plantilla de abajo en JSON de respuesta y guarda. En Probar, reemplaza el parámetro de ejemplo con un ID sintético, agrega ?view=summary y envía.
+3. Opcionalmente agrega una regla con when.params.id igual a special para entregar una respuesta específica.
+
+**JSON basado en la solicitud**
+
+```json
+{
+  "id": {
+    "$request": "params.id"
+  },
+  "view": {
+    "$request": "query.view"
+  }
+}
+```
+
+**Solicitud con ID sintético**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/users/42?view=summary"
+```
+
+**Respuesta esperada**
+
+```json
+{
+  "id": "42",
+  "view": "summary"
+}
+```
+
+> **Ten en cuenta:** Un método/ruta exacto activo tiene prioridad, luego la definición parametrizada activa más específica, después las colecciones y finalmente el proxy habilitado explícitamente. Se rechazan rutas de forma equivalente por método/ambiente. Los parámetros aceptan segmentos literales seguros para URL, no barras codificadas ni expresiones regulares arbitrarias. Los marcadores de consulta y ruta leen valores escalares individuales; los de body pueden leer campos anidados de objetos. Valores faltantes o no escalares devuelven null. Se rechazan nombres de campos sensibles. No hay expresiones ejecutables.
+
+<a id="visual-generator"></a>
+## Generador visual y esquema
+
+Construye JSON generado y su esquema estructural sin escribir marcadores.
+
+1. Crea GET /api/generated y elige JSON generado como modo de respuesta. Abre Generador visual y esquema.
+2. Configura 3 registros. Agrega id con uuid, name con name y price con integer; mínimo 10 y máximo 100. Una cantidad de 0 genera un objeto.
+3. Pulsa Vista previa del esquema para revisar su estructura, cópialo opcionalmente y pulsa Aplicar generador. Guarda el endpoint y consúltalo dos veces.
+
+**Plantilla generada**
+
+```json
+{
+  "$generate": "repeat",
+  "count": 3,
+  "template": {
+    "id": {
+      "$generate": "uuid"
+    },
+    "name": {
+      "$generate": "name"
+    },
+    "price": {
+      "$generate": "integer",
+      "min": 10,
+      "max": 100
+    }
+  }
+}
+```
+
+**Generar una muestra nueva**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/generated"
+```
+
+> **Ten en cuenta:** Los tipos admitidos son uuid, name, email, integer, boolean, timestamp y choice. Choice recibe un array JSON literal. El constructor entrega JSON generado y un esquema JSON correspondiente; no es un importador genérico de esquemas. Las respuestas siguen sujetas al límite de 128 KiB del servidor.
+
+<a id="response-sequences"></a>
+## Secuencias de respuestas con estado
+
+Simula un flujo que avanza a través de distintas respuestas HTTP.
+
+1. Crea GET /api/jobs/:id. Mantén una respuesta JSON predeterminada y selecciona Secuencia de respuestas.
+2. Pega los pasos de abajo y selecciona Mantener última respuesta. Guarda, llama tres veces y observa HTTP 202, 200, 200.
+3. Usa Restablecer secuencia en la fila del endpoint para volver al primer paso. Elige Repetir en ciclo para repetir la secuencia.
+
+**Pasos de la secuencia (array JSON)**
+
+```json
+[
+  {
+    "statusCode": 202,
+    "response": {
+      "state": "pending"
+    }
+  },
+  {
+    "statusCode": 200,
+    "response": {
+      "state": "ready"
+    }
+  }
+]
+```
+
+**Ejecuta esta solicitud varias veces**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/jobs/1"
+```
+
+> **Ten en cuenta:** El avance persiste por endpoint, no por valor de parámetro ni por cliente. Hasta 20 pasos; cada uno puede usar modo static, generated o template. Las reglas coincidentes tienen prioridad; los fallos de red simulados no avanzan la secuencia. Cambiar la secuencia o su comportamiento restablece el índice. Importar un proyecto restaura definiciones, no el avance.
+
+<a id="postman-import"></a>
+## Importar colecciones Postman
+
+Reutiliza ejemplos de respuestas guardadas en una colección Postman.
+
+1. Exporta una colección Postman Collection v2.1 JSON. En Proyectos → Importar y exportar, selecciona Postman v2.1 JSON.
+2. Indica un nombre de proyecto y slug nuevos (por ejemplo postman-demo), carga o pega el JSON de abajo y elige Importar.
+3. Abre su ambiente Development y consulta GET /api/items. Revisa las advertencias de operaciones omitidas o duplicadas.
+
+**Ejemplo Postman**
+
+```json
+{
+  "info": {
+    "name": "Synthetic items",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "List items",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "https://example.invalid/api/items",
+          "path": [
+            "api",
+            "items"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "Demo example",
+          "code": 200,
+          "body": "[{\"id\":1,\"name\":\"Demo\"}]"
+        }
+      ]
+    }
+  ]
+}
+```
+
+> **Ten en cuenta:** Solo JSON, máximo 240 KiB. Se admiten carpetas anidadas y rutas literales o con parámetros nombrados. Se utiliza la primera respuesta JSON guardada compatible o null con advertencia si falta. No se ejecutan ni importan scripts, autenticación de solicitudes, hosts de destino, variables de ambiente ni métodos incompatibles.
+
+<a id="upstream-proxy"></a>
+## Proxy de respaldo selectivo
+
+Reemplaza algunas rutas localmente y reenvía solicitudes no coincidentes autorizadas.
+
+Para un servicio sintético que controlas, configura MOCKFORGE_OUTBOUND_ORIGINS en el ambiente del backend (.env raíz con Docker). Usa orígenes HTTP(S) exactos, separados por comas y sin rutas. Reinicia o recrea el backend. Una lista vacía desactiva llamadas de red. En Docker, elige un origen accesible desde el contenedor; para un servicio del host en Docker Desktop podría ser host.docker.internal.
+
+**Ejemplo de configuración del operador (reemplaza el puerto por el de tu servicio de pruebas)**
+
+```sh
+MOCKFORGE_OUTBOUND_ORIGINS=http://host.docker.internal:8085
+```
+
+1. Crea una clave API en Acceso a los mocks, copia su valor localmente y activa Exigir clave API.
+2. Abre Herramientas API de salida, selecciona un origen autorizado, activa el respaldo, configura métodos GET y prefijos /api y guarda.
+3. Llama una ruta existente en tu destino de pruebas y luego crea un endpoint local activo con igual método/ruta. La próxima solicitud devuelve tu mock.
+
+**Consultar destino de pruebas mediante MockForge (reemplaza clave localmente)**
+
+```bash
+curl.exe -i -H "X-Mock-Api-Key: YOUR_LOCAL_KEY" "http://127.0.0.1:3000/mock/demo-store/dev/api/upstream-example"
+```
+
+> **Ten en cuenta:** Solo se reenvían métodos y prefijos literales configurados. GET es el punto de partida recomendado; las mutaciones deben seleccionarse explícitamente y pueden cambiar el destino. No se reenvían encabezados de autenticación, cookies, claves API ni redirecciones. Se rechazan campos de consulta/cuerpo parecidos a credenciales; usa solo datos sintéticos. Límite de respuesta JSON 128 KiB, solicitud JSON 64 KiB, espera 5 segundos, ocho operaciones de salida concurrentes globales. Nunca autorices orígenes productivos ni no confiables.
+
+<a id="simulated-webhooks"></a>
+## Webhooks simulados
+
+Envía manualmente un evento sintético a un receptor autorizado.
+
+1. Levanta un receptor HTTP de prueba bajo tu control y autoriza su origen exacto como se indica en Proxy de respaldo selectivo.
+2. En Herramientas API de salida, escribe un nombre de webhook, origen autorizado, ruta literal de destino /events y el JSON de evento de abajo. Activa y guarda.
+3. Pulsa Enviar evento y confirma el destino. Inspecciona el receptor y el estado/latencia del envío en la interfaz. Desactiva el webhook para impedir otros envíos.
+
+**Evento sintético**
+
+```json
+{
+  "event": "order.created",
+  "orderId": "demo-1",
+  "status": "created"
+}
+```
+
+> **Ten en cuenta:** El envío es una acción administrativa explícita. No se proporcionan disparadores automáticos, firmas ni reintentos persistentes. Se aplican la misma lista de permitidos, límite de cinco segundos, revisión de campos de credenciales y tope de concurrencia; solo se informa estado y duración. La configuración de webhooks y destinos de proxy queda excluida de las exportaciones.
 
 <a id="integration"></a>
 ## Integración con clientes
