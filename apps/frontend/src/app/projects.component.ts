@@ -5,11 +5,14 @@ import { ApiService, Namespace, management, message } from './api.service';
 import { I18nService } from './i18n.service';
 import { ModalComponent } from './modal.component';
 
-@Component({ selector: 'mf-projects', standalone: true, imports: [ReactiveFormsModule, RouterLink, ModalComponent], templateUrl: './projects.component.html' })
+import { ProjectToolsComponent } from './phase-four.component';
+
+@Component({ selector: 'mf-projects', standalone: true, imports: [ReactiveFormsModule, RouterLink, ModalComponent, ProjectToolsComponent], templateUrl: './projects.component.html' })
 export class ProjectsComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly api = inject(ApiService);
   private readonly fb = inject(FormBuilder).nonNullable;
+  readonly toolsOpen = signal(false);
   readonly projects = signal<Namespace[]>([]);
   readonly environments = signal<Namespace[]>([]);
   readonly selected = signal<Namespace | null>(null);

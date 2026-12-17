@@ -53,3 +53,27 @@ SQLite is stored in the Compose named volume `mockforge_data` at `/data/mockforg
 6. Verify `docker compose ps` reports 127.0.0.1 port bindings. Do not publish ports to a LAN or tunnel this development service.
 
 The repository also defines a main-PR-only Docker smoke job, using a separate CI project and synthetic data. That job checks the actual build, health, reverse proxy and persistence. Review the [verification record](docker-local-verification.md) for observed checks and limitations.
+
+## Readiness and backup (Phase 4)
+
+`/health` reports process liveness. `/ready` checks whether the SQLite schema is queryable; Compose now uses readiness for the backend probe. Both routes are proxied at port 4200. Check `http://127.0.0.1:3000/ready` after an upgrade.
+
+Before migrating an existing volume, stop the stack cleanly and copy the complete data directory, including possible SQLite sidecar files. The following is a proposed container-based backup/restore procedure for local acceptance (not executed in the build environment). From PowerShell at the repository root:
+
+```powershell
+New-Item -ItemType Directory -Force .\backups
+docker compose stop frontend backend
+docker compose run --rm --no-deps --user root --volume "${PWD}/backups:/backup" --entrypoint sh backend -c 'tar -C /data -czf /backup/mockforge.tar.gz .'
+docker compose up -d
+```
+
+Protect the backup locally; it contains synthetic user password hashes and managed API key hashes as well as project data. Never commit or share it. To rehearse recovery, stop the original stack, choose a **new, unused** Compose project name to allocate a fresh named volume, and extract only your own trusted backup. The original volume remains unchanged:
+
+```powershell
+docker compose stop frontend backend
+docker compose -p mockforge-restore run --rm --no-deps --user root --volume "${PWD}/backups:/backup:ro" --entrypoint sh backend -c 'tar -C /data -xzf /backup/mockforge.tar.gz && chown -R node:node /data'
+docker compose -p mockforge-restore up -d
+docker compose -p mockforge-restore ps
+```
+
+Manually validate the restored data and readiness. To return to the original stack, stop the restore stack (`docker compose -p mockforge-restore down`, no `-v`) and run `docker compose up -d`. Keep backups outside the repository or gitignored. Production public exposure is not supported; leave both published ports on loopback.

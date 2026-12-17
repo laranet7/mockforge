@@ -1,6 +1,6 @@
 # MockForge
 
-A self-hosted HTTP API mocking tool for developers and testers. Phase 3 (0.3.0) adds optional administrator login, environment-scoped API keys, request matching, network simulation and generated JSON to the Angular/NestJS/SQLite mock server. Phase 3A adds local Docker Compose testing; production readiness remains later-phase work.
+A self-hosted HTTP API mocking tool for developers and testers. Version 1.0.0-rc.1 adds a bounded request inspector, mock authentication, portable project JSON, limited OpenAPI 3 import and database readiness to the Angular/NestJS/SQLite local mock server. It remains local-only; see the [release candidate verification](docs/phase-4-verification.md) and [changelog](CHANGELOG.md).
 
 ## Quick start with Docker
 
@@ -48,7 +48,7 @@ pnpm dev:frontend
 
 Optional configuration: copy `apps/backend/.env.example` to `apps/backend/.env`. Use `PORT` to override the default port, `DATABASE_URL` for the SQLite file, and `CORS_ORIGINS` for a comma-separated list of allowed browser origins. The default database is `apps/backend/prisma/mockforge.db` (relative SQLite paths resolve from the Prisma schema directory). Migrate before starting the application; `/health` only reports process liveness. Back up the SQLite file with the process stopped before moving it. The database and `.env` files are gitignored.
 
-The service remains local-only. Administration is open by default; see optional admin login below. The native listener binds to `127.0.0.1`; Compose explicitly binds inside the container and publishes only to host loopback. Use Angular, Swagger or HTTP clients to manage endpoints. Angular proxies API, mock and Swagger traffic to the default backend port 3000; if you change the backend port, update the proxy target and displayed/documented runtime base accordingly. Do not publish or tunnel this development service, even when login is enabled. For a separate frontend origin, set e.g. `CORS_ORIGINS=http://localhost:4200` and restart.
+The service remains local-only. /ready checks SQLite readiness. Administration is open by default; see optional admin login below. The native listener binds to `127.0.0.1`; Compose explicitly binds inside the container and publishes only to host loopback. Use Angular, Swagger or HTTP clients to manage endpoints. Angular proxies API, mock and Swagger traffic to the default backend port 3000; if you change the backend port, update the proxy target and displayed/documented runtime base accordingly. Do not publish or tunnel this development service, even when login is enabled. For a separate frontend origin, set e.g. `CORS_ORIGINS=http://localhost:4200` and restart.
 
 ## First mock
 
@@ -139,6 +139,14 @@ For **Generated JSON**, set response mode to generated and use explicit JSON mar
 ```
 
 Names and emails are explicitly synthetic (example.invalid); integers are inclusive within ±1,000,000,000. Choice accepts 1–100 literal JSON values; repeat accepts 1–100 items. Templates and their worst-case expanded output are limited to 128 KiB. No JavaScript, expressions, interpolation, network lookups or filesystem reads. In static mode marker-shaped JSON remains literal. Rule variants may independently use `"responseMode":"generated"`.
+
+## Phase 4 tools
+
+In an environment, use **Request inspector** to enable opt-in capture, filter requests and inspect redacted previews. Capture is memory-only; do not use real data.
+
+**Mock authentication** lets you create synthetic users, reserve /auth/login, /auth/refresh, /auth/me and /auth/logout, and protect path prefixes with role/permission policies. This is not administrator login or an identity provider. The [bilingual guides](docs/user-guide/en.md) show the full login and refresh flow.
+
+In **Projects → Import and export**, download a versioned JSON bundle, optionally with current records, or import into a new project slug. OpenAPI 3.0/3.1 JSON import supports literal methods/paths and response examples; no network access or reference resolution. Managed secrets and traffic are omitted. Maximum bundle size is 240 KiB.
 
 ## Development and verification
 

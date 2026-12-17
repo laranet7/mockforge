@@ -20,3 +20,9 @@ Phase 1 PR #1, Phase 2 PR #2 and Phase 3 PR #3 were merged into develop with mai
 | [00014](00014-docker-local/proposal.md) | 2026-12-17 | Local Docker Compose | Implemented; local checks passed; container run and acceptance pending |
 | [00015](00015-user-documentation/proposal.md) | 2026-12-17 | Bilingual user guide and synthetic demo | Implemented; local checks passed; manual acceptance and archival pending |
 | [00016](00016-guide-navigation/proposal.md) | 2026-12-17 | Stable guide navigation | Implemented; local checks passed; manual acceptance and archival pending |
+| [00017](00017-request-inspector/proposal.md) | 2026-12-17 | Request inspector | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00018](00018-mock-authentication/proposal.md) | 2026-12-17 | Mock authentication | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00019](00019-project-portability/proposal.md) | 2026-12-17 | Project import and export | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00020](00020-openapi-import/proposal.md) | 2026-12-17 | OpenAPI import | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00021](00021-local-readiness/proposal.md) | 2026-12-17 | Deployment readiness | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00022](00022-release-candidate/proposal.md) | 2026-12-17 | Release candidate | Implemented; local validation passed; Docker acceptance and archival pending |

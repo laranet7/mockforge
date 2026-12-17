@@ -101,3 +101,14 @@ Una aplicación con panel lateral y contenido de distinta longitud puede sufrir 
 **Verificación:** `pnpm typecheck && pnpm build`; ejecuta `pnpm --filter @mockforge/frontend exec playwright test tests/guide.spec.ts`.
 
 **Pregunta de revisión:** ¿por qué reiniciar el desplazamiento de un elemento concreto después de cambiar la ruta es más predecible que llamar a `scrollIntoView` desde el evento de clic?
+
+## Fase 4 · Candidato a 1.0
+
+- **00017 — Inspector.** Estudia el evento `finish` de Express: permite observar el estado HTTP final. Ejercicio: habilita captura, invoca un mock con regla y filtra por estado. ¿Por qué limitar la retención y no guardar todas las cabeceras?
+- **00018 — Autenticación mock.** Revisa el servicio NestJS y el modelo MockUser. Un JWT firmado permite comprobar integridad, no cifrar datos; la sesión autoriza revocación y rotación. Ejercicio: crea dos usuarios de prueba, uno con el permiso necesario y otro sin él. Compara 401 y 403; renueva el token y prueba el anterior. ¿Por qué un JWT de otro ambiente no sirve?
+- **00019 — Portabilidad.** Compara el JSON exportado con los registros de SQLite. Ejercicio: importa una copia con un slug distinto y restaura una colección. ¿Por qué excluir claves, hashes y sesiones? ¿Qué garantiza la transacción si falla la última colección?
+- **00020 — OpenAPI.** Importa un documento JSON con una ruta literal y una parametrizada. Identifica la advertencia y consulta el mock importado. ¿Por qué no descargar referencias remotas?
+- **00021 — Readiness.** Compara `/health` y `/ready`. Ejercicio: practica la recuperación en un volumen nuevo siguiendo el manual Docker. ¿Qué distingue la vida del proceso de la disponibilidad de la base?
+- **00022 — Release.** Revisa la guía bilingüe y las pruebas de aceptación. Ejercicio: ejecuta `pnpm typecheck && pnpm test && pnpm docs:check` y registra resultados. ¿Por qué una versión candidata no equivale a una publicación estable?
+
+Revisión: comparte tus resultados antes de archivar los cambios.

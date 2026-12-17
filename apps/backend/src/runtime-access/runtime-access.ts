@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Injectable, Module, Param, Patch, Post, UnauthorizedException } from '@nestjs/common';
 import { ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsString, Length, Matches } from 'class-validator';
+import type { Environment } from '@prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
 import { EnvironmentsModule } from '../environments/environments.module';
@@ -36,12 +37,15 @@ export class RuntimeAccessService {
     await this.envs.get(p, e);
     await this.db.mockApiKey.delete({ where: { id, environmentId: e, environment: { projectId: p } } });
   }
-  async authorize(projectSlug: string, environmentSlug: string, token: string | undefined) {
-    const env = await this.db.environment.findFirst({ where: { slug: environmentSlug, project: { slug: projectSlug } }, select: { id: true, requireApiKey: true } });
-    if (!env?.requireApiKey) return;
+  resolve(projectSlug: string, environmentSlug: string) {
+    return this.db.environment.findFirst({ where: { slug: environmentSlug, project: { slug: projectSlug } } });
+  }
+  async authorize(env: Environment | null, token: string | undefined) {
+    if (!env?.requireApiKey) return env;
     if (!token || !/^mf_[a-f0-9]{64}$/.test(token)) throw new UnauthorizedException('Mock API key required');
     const found = await this.db.mockApiKey.findFirst({ where: { environmentId: env.id, digest: digest(token) }, select: { id: true } });
     if (!found) throw new UnauthorizedException('Invalid mock API key');
+    return env;
   }
 }
 @ApiTags('Runtime access')

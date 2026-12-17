@@ -11,6 +11,8 @@ function view({ seedJson, _count, ...metadata }: CountedCollection) {
 export class CollectionsService {
   constructor(private readonly repository: CollectionsRepository) {}
   private async checkPath(environmentId: string, basePath: string, tx: Prisma.TransactionClient, id?: string) {
+    const env=await tx.environment.findUniqueOrThrow({where:{id:environmentId}});
+    if(env.mockAuthEnabled&&(basePath==='/auth'||basePath.startsWith('/auth/')))throw new ConflictException('Path reserved for mock authentication');
     const paths = await this.repository.paths(environmentId, tx);
     if (paths.some(other => other.id !== id && overlappingPath(basePath, other.basePath))) {
       throw new ConflictException('Collection base paths cannot overlap in the same environment');

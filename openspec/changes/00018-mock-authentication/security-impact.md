@@ -1,0 +1,2 @@
+# Security impact
+Security Required: Yes. Pre-review: scope by project and environment; validate untrusted input and cap resource use. Persist settings and salted password digests; bounded in-memory sessions; separate from admin and API keys; reserve /auth routes when enabled. No OAuth provider or real identity. Never use real data or secrets. Post-review: scoped runtime and management, bounded synthetic inputs, no new dependencies. Reviewed tests and implementation; see [verification](../../../docs/phase-4-verification.md). Local-only and no independent security review.

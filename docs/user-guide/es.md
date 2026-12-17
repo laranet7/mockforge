@@ -14,6 +14,9 @@ La aplicación incluye esta misma guía en http://127.0.0.1:4200/guide. Dentro d
 - [Reglas de coincidencia](#matching-rules)
 - [Simulación de red](#network-simulation)
 - [Autenticación y claves API](#runtime-access)
+- [Inspector de solicitudes](#request-inspector)
+- [Autenticación mock](#mock-authentication)
+- [Importar y exportar proyectos](#portability)
 - [Integración con clientes](#integration)
 - [Instalación local y solución de problemas](#local-setup)
 
@@ -350,6 +353,109 @@ curl.exe -i -H "X-Mock-Api-Key: YOUR_LOCAL_KEY" "http://127.0.0.1:3000/mock/demo
 ```
 
 > **Ten en cuenta:** Nunca guardes claves reales en el repositorio ni las pegues en documentación compartida, URL o logs. La demo no activa claves ni crea credenciales. Para el login administrativo con Docker, consulta Instalación local.
+
+<a id="request-inspector"></a>
+## Inspector de solicitudes
+
+Inspecciona solicitudes mock recientes y la respuesta seleccionada.
+
+1. Abre un ambiente y selecciona Inspector de solicitudes. Activa la captura y guarda. Solo para datos sintéticos, activa opcionalmente las vistas previas JSON.
+2. Envía una solicitud a un mock existente; vuelve al inspector y pulsa Actualizar. Filtra por método, ruta o estado HTTP exacto; abre Detalles para ver los metadatos.
+3. Usa Limpiar historial para eliminar las solicitudes capturadas de este ambiente; desactivar la captura o los cuerpos también limpia el historial.
+
+**Enviar una solicitud de ejemplo**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/countries"
+```
+
+> **Ten en cuenta:** Historial solo en memoria: máximo 200 solicitudes por ambiente, 1000 en total y 24 horas. Se elimina al reiniciar. Solo se registran encabezados seleccionados y nombres de parámetros. Se ocultan campos JSON similares a credenciales, pero no se puede detectar todo texto sensible. Nunca se capturan cuerpos de autenticación. Usa solo datos sintéticos.
+
+<a id="mock-authentication"></a>
+## Autenticación mock
+
+Prueba login, tokens, roles y cierre de sesión.
+
+Esta funcionalidad simula la autenticación de tu aplicación. Es independiente del login administrativo de MockForge. Si el ambiente exige una clave API, debes enviar X-Mock-Api-Key en cada ruta mock, incluso login y refresh.
+
+1. Abre Autenticación mock en el ambiente. Activa el motor, elige la vigencia del token, pega la política de abajo y guarda. /auth/* queda reservado mientras esté activo.
+2. Crea el usuario sintético demo.reader con contraseña synthetic-password, rol reader y permiso products.read. Usa la colección de productos de la demo o crea GET /api/products.
+3. Ejecuta el ejemplo PowerShell y prueba la ruta protegida sin token (401), con un usuario sin rol o permiso (403), o tras cerrar sesión (401). Bloquear o eliminar un usuario revoca sus sesiones.
+
+**Rutas protegidas**
+
+```json
+[
+  {
+    "path": "/api/products",
+    "roles": [
+      "reader"
+    ],
+    "permissions": [
+      "products.read"
+    ]
+  }
+]
+```
+
+**Iniciar sesión, consultar ruta protegida, renovar, cerrar sesión**
+
+```powershell
+$base = "http://127.0.0.1:3000/mock/demo-store/dev"
+$session = Invoke-RestMethod -Method Post -Uri "$base/auth/login" -ContentType "application/json" -Body (@{username="demo.reader";password="synthetic-password"} | ConvertTo-Json)
+$headers = @{Authorization="Bearer $($session.accessToken)"}
+Invoke-RestMethod -Uri "$base/auth/me" -Headers $headers
+Invoke-RestMethod -Uri "$base/api/products" -Headers $headers
+$session = Invoke-RestMethod -Method Post -Uri "$base/auth/refresh" -ContentType "application/json" -Body (@{refreshToken=$session.refreshToken} | ConvertTo-Json)
+$headers = @{Authorization="Bearer $($session.accessToken)"}
+Invoke-RestMethod -Method Post -Uri "$base/auth/logout" -Headers $headers
+```
+
+> **Ten en cuenta:** El motor usa JWT de acceso sintéticos firmados y tokens opacos de renovación rotativos. Se aplica el prefijo de ruta más largo; se requiere algún rol de la lista y todos los permisos. Listas vacías solo exigen autenticación. Las sesiones vencen tras 24 horas, se limitan a 1000 en total y se invalidan al reiniciar el servidor. Los hashes de contraseña persisten; las credenciales y JWT no son identidades productivas.
+
+<a id="portability"></a>
+## Importar y exportar proyectos
+
+Comparte un proyecto reutilizable o crea mocks desde OpenAPI.
+
+1. Ve a Proyectos y selecciona un proyecto. Abre Importar y exportar y elige Descargar JSON. Incluye registros actuales de colecciones solo si los necesitas; si no, las colecciones importadas parten del snapshot inicial.
+2. Elige MockForge JSON, selecciona el archivo, escribe un slug nuevo no utilizado, opcionalmente un nombre nuevo, y pulsa Importar. Comprueba el ambiente nuevo y su URL de ejecución.
+3. Para OpenAPI, selecciona OpenAPI 3 JSON, escribe un nombre de proyecto y slug, pega el ejemplo de abajo y pulsa Importar. Abre el nuevo ambiente Development y prueba GET /api/products.
+
+**Ejemplo OpenAPI**
+
+```json
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Synthetic products",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/products": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "id": 1,
+                    "name": "Demo notebook"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+> **Ten en cuenta:** Solo JSON, hasta 240 KiB. Importar nunca sobrescribe proyectos. Se excluyen credenciales administradas, configuración/usuarios de autenticación mock, claves e historial. Revisa los payloads personalizados antes de compartir. OpenAPI 3.0/3.1 importa rutas literales GET/POST/PUT/PATCH/DELETE y ejemplos de respuestas exitosas; se omiten métodos no admitidos, rutas parametrizadas y operaciones referenciadas. No hay acceso externo ni resolución de referencias. Sin ejemplo, la respuesta predeterminada es null.
 
 <a id="integration"></a>
 ## Integración con clientes

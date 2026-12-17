@@ -1,8 +1,9 @@
 <section class="page-heading">
   <div><p class="eyebrow">{{ i18n.t('Management') }}</p><h1>{{ i18n.t('Projects') }}</h1><p class="page-description">{{ i18n.t('Manage projects and their environments.') }}</p></div>
-  <button class="primary" (click)="open('project')"><span>+</span> {{ i18n.t('New project') }}</button>
+  <div class="inline-actions"><button class="secondary" (click)="toolsOpen.set(!toolsOpen())">{{ i18n.t('Import and export') }}</button><button class="primary" (click)="open('project')"><span>+</span> {{ i18n.t('New project') }}</button></div>
 </section>
 @if (error()) { <div class="alert" role="alert">{{ i18n.t(error()) }} <button class="text-button" (click)="load()">{{ i18n.t('Retry') }}</button></div> }
+@if (toolsOpen()) { <mf-project-tools [project]="selected()" (closed)="toolsOpen.set(false)" (imported)="load($event)"></mf-project-tools> }
 <div class="projects-layout">
   <section class="panel project-list">
     <div class="panel-head"><h2>{{ i18n.t('All projects') }} <span class="count">{{ projects().length }}</span></h2></div>
