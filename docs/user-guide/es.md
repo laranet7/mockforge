@@ -1,0 +1,421 @@
+# Guía de usuario de MockForge
+
+[English](en.md)
+
+<!-- Generated from apps/frontend/src/app/guide-content.ts; edit the source and run pnpm docs:generate. -->
+
+La aplicación incluye esta misma guía en http://127.0.0.1:4200/guide. Dentro de la app, usa **Crear proyecto de ejemplo** para cargar los recursos de ejemplo en un espacio nuevo. Los fragmentos sin conexión usan el proyecto y ambiente manuales descritos a continuación.
+
+- [Primeros pasos](#getting-started)
+- [Proyectos y ambientes](#projects-environments)
+- [Endpoints estáticos](#static-endpoints)
+- [Colecciones y CRUD](#collections)
+- [JSON generado](#generated-json)
+- [Reglas de coincidencia](#matching-rules)
+- [Simulación de red](#network-simulation)
+- [Autenticación y claves API](#runtime-access)
+- [Integración con clientes](#integration)
+- [Instalación local y solución de problemas](#local-setup)
+
+<a id="getting-started"></a>
+## Primeros pasos
+
+Crea tu primera API mock en minutos.
+
+MockForge simula APIs HTTP mientras el backend real no está disponible. Un proyecto agrupa un producto o sistema; un ambiente aísla sus URL y datos mock. La interfaz de administración usa el puerto 4200; las solicitudes mock van al 3000. No necesitas datos reales de clientes.
+
+1. Abre Proyectos → Nuevo proyecto. Escribe Demo store como nombre y demo-store como identificador (slug); guarda.
+2. Selecciona el proyecto → Nuevo ambiente. Escribe Development como nombre y dev como identificador (slug); guarda y abre el ambiente.
+3. El espacio de trabajo muestra Endpoints estáticos, Colecciones y Acceso a los mocks. Usa los capítulos siguientes para crear y probar recursos, o selecciona Crear proyecto de ejemplo en la documentación de la aplicación.
+
+> **Ten en cuenta:** Los ejemplos manuales usan demo-store/dev. En la aplicación, tras cargar el proyecto de ejemplo, los comandos de la guía utilizan su URL única real. En el manual Markdown o al usar otro proyecto o ambiente, reemplaza la URL base por la que muestra el espacio de trabajo. La demo ya contiene los recursos de ejemplo: edítalos o pruébalos en lugar de duplicarlos.
+
+**URL base de los mocks**
+
+```text
+http://127.0.0.1:3000/mock/demo-store/dev
+```
+
+<a id="projects-environments"></a>
+## Proyectos y ambientes
+
+Mantén separados los ambientes de desarrollo, QA y sus datos.
+
+Los identificadores (slugs) del proyecto y del ambiente forman parte de cada URL mock. No son los ID de base de datos: usa letras minúsculas, números y guiones simples. Una misma ruta API puede existir en distintos ambientes con respuestas, registros y accesos independientes.
+
+1. Ve a Proyectos, selecciona Demo store y crea un segundo ambiente llamado QA con identificador qa.
+2. Abre QA y crea GET /api/countries con estado HTTP 200, respuesta [{"code":"UY","name":"Uruguay"}] y Activo marcado. Guarda.
+3. Tras completar el capítulo Endpoints estáticos en Desarrollo (o cargar la demo), prueba la misma ruta en Desarrollo y QA. Cada URL base selecciona su propia respuesta. Copia la URL base de ejecución que muestra cada espacio de trabajo.
+
+**Ejemplo de desarrollo (tras crear el endpoint de países)**
+
+```text
+http://127.0.0.1:3000/mock/demo-store/dev/api/countries
+```
+
+**Ejemplo de QA (tras crear el ambiente y endpoint QA)**
+
+```text
+http://127.0.0.1:3000/mock/demo-store/qa/api/countries
+```
+
+> **Ten en cuenta:** La demo integrada solo crea dev. Crea qa tú mismo para este ejercicio. Cambiar un identificador cambia la URL de ejecución; actualiza los clientes. No es posible eliminar proyectos o ambientes con elementos asociados hasta eliminar dichos elementos.
+
+<a id="static-endpoints"></a>
+## Endpoints estáticos
+
+Devuelve un JSON fijo, un estado HTTP y cabeceras.
+
+Un mock estático responde a un método HTTP y una ruta exacta. No modifica datos almacenados, ni siquiera con POST o DELETE. Úsalo para catálogos, respuestas fijas y escenarios de error.
+
+1. En un ambiente abierto, selecciona Endpoints estáticos → Nuevo endpoint.
+2. Nombre: List countries; Método: GET; Ruta: /api/countries; Estado HTTP: 200; Latencia (ms): 0; Activo: sí.
+3. En Respuesta, selecciona JSON estático, pega el arreglo en JSON de respuesta y deja las cabeceras como {}. Guarda.
+4. Pulsa Probar → Enviar solicitud o ejecuta el comando cURL. Espera HTTP 200 y el arreglo configurado.
+
+**JSON de respuesta**
+
+```json
+[
+  {
+    "code": "CL",
+    "name": "Chile"
+  },
+  {
+    "code": "AR",
+    "name": "Argentina"
+  }
+]
+```
+
+**Consultar el catálogo de países**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/countries"
+```
+
+> **Ten en cuenta:** Las rutas distinguen mayúsculas, son literales y no admiten barra final ni parámetros de ruta. Para una respuesta 204, 205 o 304, usa JSON null. Los endpoints estáticos exactos habilitados tienen prioridad sobre las colecciones.
+
+<a id="collections"></a>
+## Colecciones y CRUD
+
+Crea, lista, actualiza y restaura registros persistentes.
+
+Las colecciones almacenan datos JSON genéricos en SQLite. MockForge expone cinco métodos HTTP sin crear una tabla física por colección. Los ID deben ser cadenas seguras para URL o enteros seguros; omite el ID para generarlo.
+
+1. Selecciona Colecciones → Nueva colección. Nombre: Products; Ruta base: /api/products; Activo: sí.
+2. Pega los Registros iniciales y guarda. Usa Registros para ver o editar datos, y Probar para ejecutar una solicitud HTTP real.
+3. Ejecuta GET y después elige un ejemplo POST para tu terminal; añade un producto; PATCH cambia campos, PUT reemplaza los campos conservando el id y DELETE elimina un registro. GET después de DELETE devuelve 404.
+
+**Registros iniciales**
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Demo notebook",
+    "price": 90,
+    "category": "Tech"
+  },
+  {
+    "id": 2,
+    "name": "Demo monitor",
+    "price": 40,
+    "category": "Tech"
+  }
+]
+```
+
+**Listar y filtrar (HTTP 200)**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/products?page=1&pageSize=10&sort=price&order=desc&filter.category=Tech"
+```
+
+**Cuerpo de solicitud POST**
+
+```json
+{
+  "id": 3,
+  "name": "Demo keyboard",
+  "price": 25,
+  "category": "Tech"
+}
+```
+
+**Crear (201); Windows PowerShell**
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:3000/mock/demo-store/dev/api/products" -ContentType "application/json" -Body '{"id":3,"name":"Demo keyboard","price":25,"category":"Tech"}'
+```
+
+**Crear (201); Bash / macOS / Linux**
+
+```bash
+curl -i -X POST -H "Content-Type: application/json" -d '{"id":3,"name":"Demo keyboard","price":25,"category":"Tech"}' "http://127.0.0.1:3000/mock/demo-store/dev/api/products"
+```
+
+**Consultar uno (200)**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/products/3"
+```
+
+**Actualizar precio (200)**
+
+```powershell
+Invoke-RestMethod -Method Patch -Uri "http://127.0.0.1:3000/mock/demo-store/dev/api/products/3" -ContentType "application/json" -Body '{"price":30}'
+```
+
+**Actualizar precio (200); Bash**
+
+```bash
+curl -i -X PATCH -H "Content-Type: application/json" -d '{"price":30}' "http://127.0.0.1:3000/mock/demo-store/dev/api/products/3"
+```
+
+**Reemplazar (200)**
+
+```powershell
+Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:3000/mock/demo-store/dev/api/products/3" -ContentType "application/json" -Body '{"name":"Demo keyboard","price":30,"category":"Tech"}'
+```
+
+**Reemplazar (200); Bash**
+
+```bash
+curl -i -X PUT -H "Content-Type: application/json" -d '{"name":"Demo keyboard","price":30,"category":"Tech"}' "http://127.0.0.1:3000/mock/demo-store/dev/api/products/3"
+```
+
+**Eliminar (204)**
+
+```bash
+curl.exe -i -X DELETE "http://127.0.0.1:3000/mock/demo-store/dev/api/products/3"
+```
+
+> **Ten en cuenta:** Restaurar recupera únicamente los datos iniciales y elimina los registros posteriores; solicita confirmación. Docker down y la reconstrucción normales conservan el volumen SQLite. Límites: 1.000 registros por colección, 16 KiB cada uno; hasta 100 por página.
+
+<a id="generated-json"></a>
+## JSON generado
+
+Devuelve datos sintéticos nuevos en cada solicitud.
+
+1. Crea un endpoint estático GET llamado Generate customers, ruta /api/customers, estado 200, activo.
+2. Selecciona Respuesta → JSON generado y pega la plantilla. Guarda y prueba dos veces. Los ID y correos sintéticos pueden cambiar entre solicitudes.
+
+**Plantilla JSON generada**
+
+```json
+{
+  "$generate": "repeat",
+  "count": 3,
+  "template": {
+    "id": {
+      "$generate": "uuid"
+    },
+    "name": {
+      "$generate": "name"
+    },
+    "email": {
+      "$generate": "email"
+    }
+  }
+}
+```
+
+**Generar clientes**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/customers"
+```
+
+**Otros generadores (utilizables como campos)**
+
+```json
+{
+  "price": {
+    "$generate": "integer",
+    "min": 10,
+    "max": 100
+  },
+  "active": {
+    "$generate": "boolean"
+  },
+  "type": {
+    "$generate": "choice",
+    "values": [
+      "A",
+      "B"
+    ]
+  },
+  "createdAt": {
+    "$generate": "timestamp"
+  }
+}
+```
+
+> **Ten en cuenta:** El generador expande únicamente marcadores JSON explícitos; no ejecuta JavaScript. Los correos usan example.invalid. Repeat y choice admiten 1–100 elementos; las plantillas y respuestas expandidas se limitan a 128 KiB.
+
+<a id="matching-rules"></a>
+## Reglas de coincidencia
+
+Selecciona una respuesta según la solicitud.
+
+1. Crea GET /api/availability, nombre Check availability, estado 200 y respuesta estática {"available":true}.
+2. Abre Reglas de coincidencia, pega el arreglo JSON y guarda. Gana la primera regla que coincide; si ninguna coincide se usa la respuesta predeterminada.
+
+**Arreglo JSON de reglas**
+
+```json
+[
+  {
+    "when": {
+      "query": {
+        "state": "missing"
+      }
+    },
+    "statusCode": 404,
+    "response": {
+      "message": "Not found"
+    }
+  }
+]
+```
+
+**Respuesta predeterminada (200)**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/availability"
+```
+
+**Respuesta coincidente (404)**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/availability?state=missing"
+```
+
+**Regla alternativa para un endpoint POST**
+
+```json
+[
+  {
+    "when": {
+      "headers": {
+        "x-scenario": "error"
+      },
+      "body": {
+        "active": false
+      }
+    },
+    "statusCode": 422,
+    "response": {
+      "message": "Synthetic validation failure"
+    }
+  }
+]
+```
+
+> **Ten en cuenta:** Hasta diez reglas. Deben cumplirse todas las condiciones de la regla. Los valores de consulta y cabeceras comparan cadenas exactas; los nombres de cabeceras no distinguen mayúsculas. El cuerpo admite valores escalares JSON de primer nivel. Usa solo cabeceras x-* no sensibles admitidas; sin regex ni condiciones ejecutables.
+
+<a id="network-simulation"></a>
+## Simulación de red
+
+Prueba latencia y fallos de servicio de forma segura.
+
+1. Crea GET /api/slow, nombre Slow service, estado 200, respuesta estática {"ok":true} y retraso de 300 ms.
+2. En Simulación de red escribe Variación (ms) de 200, Tasa de error (%) de 0 y Estado de error 503. Guarda y prueba: la respuesta normal demora aproximadamente 300–500 ms más la sobrecarga.
+3. Edita, establece Tasa de error (%) en 100, guarda y prueba. Espera HTTP 503 cada vez. Restaura el 0% al terminar.
+
+**Mostrar estado HTTP y tiempo total**
+
+```bash
+curl.exe -i -w "\n%{time_total}s\n" "http://127.0.0.1:3000/mock/demo-store/dev/api/slow"
+```
+
+> **Ten en cuenta:** El retraso fijo más jitter no puede superar 5 segundos. Usa 503 o 504 para fallos sintéticos. Aplica a endpoints estáticos, incluidas respuestas generadas y coincidentes, no al CRUD de colecciones.
+
+<a id="runtime-access"></a>
+## Autenticación y claves API
+
+Separa el acceso administrativo del consumo de mocks.
+
+El login administrativo opcional protege la interfaz de administración y las operaciones /api. Las claves API protegen las rutas /mock de un ambiente; ambos controles son independientes. La aplicación es solo para localhost, no para despliegue público.
+
+1. En Acceso a los mocks, pulsa Nueva clave API, asigna un nombre, créala y copia su valor una sola vez. Guárdala en un lugar local seguro.
+2. Activa Exigir clave API. Las solicitudes sin una clave válida devuelven 401. Usa el campo Clave API del probador o envía X-Mock-Api-Key desde tu cliente HTTP.
+3. Revoca la clave o desactiva el requisito al terminar. Un ambiente que exige claves y no tiene ninguna rechaza todas las solicitudes mock.
+
+**Usa tu propia clave (reemplaza el marcador localmente)**
+
+```bash
+curl.exe -i -H "X-Mock-Api-Key: YOUR_LOCAL_KEY" "http://127.0.0.1:3000/mock/demo-store/dev/api/countries"
+```
+
+> **Ten en cuenta:** Nunca guardes claves reales en el repositorio ni las pegues en documentación compartida, URL o logs. La demo no activa claves ni crea credenciales. Para el login administrativo con Docker, consulta Instalación local.
+
+<a id="integration"></a>
+## Integración con clientes
+
+Consume mocks desde Angular, Vue, Node, .NET o Java.
+
+Usa la URL base configurable de tu aplicación. Reemplázala por la base mock durante el desarrollo y apunta al backend real cuando esté disponible. Conserva rutas, métodos y contratos JSON. Si el navegador usa otro origen, configura CORS_ORIGINS en el backend (y añádela a environment del servicio backend en compose.yaml con Docker); los clientes nativos no requieren CORS del navegador. Mantén las solicitudes en localhost.
+
+**Angular — HttpClient (inyecta en un servicio)**
+
+```ts
+import { inject } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+const http = inject(HttpClient);
+const products$ = http.get("http://127.0.0.1:3000/mock/demo-store/dev/api/products");
+```
+
+**Vue o Node.js — fetch**
+
+```js
+const response = await fetch("http://127.0.0.1:3000/mock/demo-store/dev/api/products");
+if (!response.ok) throw new Error(String(response.status));
+const products = await response.json();
+```
+
+**.NET — HttpClient**
+
+```csharp
+using var client = new HttpClient();
+var json = await client.GetStringAsync("http://127.0.0.1:3000/mock/demo-store/dev/api/products");
+```
+
+**Java — HttpClient**
+
+```java
+var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:3000/mock/demo-store/dev/api/products")).GET().build();
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+System.out.println(response.body());
+```
+
+> **Ten en cuenta:** Los fragmentos asumen imports de Java 11+ y proveedores HttpClient configurados en el proyecto Angular consumidor. Para ambientes protegidos, añade la cabecera de clave API localmente sin incluirla en el código fuente. La documentación API de MockForge describe las rutas administrativas; las rutas mock se generan con tus definiciones.
+
+<a id="local-setup"></a>
+## Instalación local y solución de problemas
+
+Ejecuta con Docker, conserva datos y diagnostica errores comunes.
+
+1. Instala Docker Desktop con contenedores Linux o Docker Engine con Compose V2. Clona el repositorio, cambia a develop para versiones de desarrollo y ejecuta los comandos desde su raíz.
+2. Abre http://127.0.0.1:4200. El estado de salud está en http://127.0.0.1:3000/health. No necesitas instalar un servidor de base de datos ni Node.js en el equipo.
+
+**Iniciar y comprobar contenedores**
+
+```sh
+docker compose up -d --build
+docker compose ps
+```
+
+Login opcional: copia .env.example de la raíz a .env y define MOCKFORGE_ADMIN_USERNAME y MOCKFORGE_ADMIN_PASSWORD. Deja la contraseña vacía para desactivar el login; si no, usa entre 12 y 256 caracteres. Recrea los contenedores al modificar la configuración. Una variable de entorno de la terminal puede sobrescribir .env.
+
+**Recrear / revisar logs de arranque**
+
+```sh
+docker compose up -d --force-recreate
+docker compose logs --tail=100 backend
+```
+
+404: comprueba slugs de proyecto/ambiente, ruta exacta, método y Activo. 401: revisa el login para administración o la clave del ambiente para mocks. 409: verifica ruta, slug o ID duplicado. 415: usa application/json en escrituras administrativas. No disponible: revisa salud Docker y que los puertos 3000/4200 estén libres.
+
+> **Ten en cuenta:** docker compose down detiene contenedores pero conserva el volumen SQLite. Nunca uses down -v salvo que quieras borrar los datos. No expongas el servicio a una LAN o internet. Los ejemplos cURL usan curl.exe para Windows PowerShell; en macOS/Linux reemplázalo por curl. Los ejemplos de modificación en PowerShell usan Invoke-RestMethod.

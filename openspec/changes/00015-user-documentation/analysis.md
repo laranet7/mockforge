@@ -1,0 +1,2 @@
+# Analysis
+Guide chapters cover setup, concepts, static mocks, collections, generated data, rules, network simulation, access, integration and troubleshooting. Search titles, prose and sample code in the selected language; direct chapter URLs remain stable. Copy examples without translating machine-readable syntax. The demo uses a unique new namespace, fixed fixtures and isolated records; a second creation never changes an earlier one. Display its actual URL and adapt tutorial commands during the current guide session. Manual examples use the documented demo-store/dev slug.

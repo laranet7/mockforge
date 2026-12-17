@@ -9,6 +9,8 @@ bootstrapApplication(AppComponent, {
   providers: [provideHttpClient(withInterceptors([sessionInterceptor])), provideRouter([
     { path: '', pathMatch: 'full', redirectTo: 'projects' },
     { path: 'projects', component: ProjectsComponent },
+    { path: 'guide', pathMatch: 'full', redirectTo: 'guide/getting-started' },
+    { path: 'guide/:chapter', loadComponent: () => import('./app/guide.component').then(m => m.GuideComponent) },
     { path: 'workspace/:projectId/:environmentId/:section', loadComponent: () => import('./app/workspace.component').then(m => m.WorkspaceComponent) },
     { path: '**', redirectTo: 'projects' },
   ])],

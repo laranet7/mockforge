@@ -4,8 +4,8 @@ context: |
   Planned modular monolith: Node.js LTS, strict TypeScript, NestJS, Angular, SQLite,
   Prisma, pnpm and Docker Compose. Defer Redis and BullMQ until justified.
   Separate management operations from mock traffic. Planned modes: static JSON, safe
-  generated data and resettable CRUD datasets. Optional administration login is implemented in Phase 3. Phase 1 covers the backend, SQLite, projects/environments and static responses. Phase 2 adds Angular, management, generic collections and stateful CRUD. Phase 3 adds optional admin login, mock API keys, matching rules, network simulation and safe generated JSON. Phase 3A adds local Docker Compose with persistent SQLite.
-  English code, specs, commits and public docs. Spanish exercises in docs/learning.
+  generated data and resettable CRUD datasets. Optional administration login is implemented in Phase 3. Phase 1 covers the backend, SQLite, projects/environments and static responses. Phase 2 adds Angular, management, generic collections and stateful CRUD. Phase 3 adds optional admin login, mock API keys, matching rules, network simulation and safe generated JSON. Phase 3A adds local Docker Compose with persistent SQLite. Phase 3B adds bilingual user documentation and an isolated synthetic demo.
+  English code, specs, commits and contributor docs; bilingual user-facing guide. Spanish exercises in docs/learning.
 rules:
   proposal:
     - "Declare scope, exclusions, capabilities and Localization Required: Yes/No."
