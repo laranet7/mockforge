@@ -1,6 +1,6 @@
 # MockForge
 
-A self-hosted HTTP API mocking tool for developers and testers. Phase 2 (0.2.0) adds an Angular administration UI and persistent generic collections to the local NestJS/SQLite mock server. Optional login, generated data, advanced matching and packaging are planned for later phases.
+A self-hosted HTTP API mocking tool for developers and testers. Phase 3 (0.3.0) adds optional administrator login, environment-scoped API keys, request matching, network simulation and generated JSON to the Angular/NestJS/SQLite mock server. Packaging and production readiness remain later-phase work.
 
 ## Quick start
 
@@ -27,7 +27,7 @@ pnpm dev:frontend
 
 Optional configuration: copy `apps/backend/.env.example` to `apps/backend/.env`. Use `PORT` to override the default port, `DATABASE_URL` for the SQLite file, and `CORS_ORIGINS` for a comma-separated list of allowed browser origins. The default database is `apps/backend/prisma/mockforge.db` (relative SQLite paths resolve from the Prisma schema directory). Migrate before starting the application; `/health` only reports process liveness. Back up the SQLite file with the process stopped before moving it. The database and `.env` files are gitignored.
 
-The Phase 1 and 2 service is local-only, without login. The listener binds to `127.0.0.1`. Use Angular, Swagger or HTTP clients to manage endpoints. Angular proxies API and mock traffic to the default backend port 3000; if you change the backend port, update the proxy target and displayed/documented runtime base accordingly. Do not publish or tunnel this unauthenticated service. For a separate frontend origin, set e.g. `CORS_ORIGINS=http://localhost:4200` and restart.
+The service remains local-only. Administration is open by default; see optional admin login below. The listener binds to `127.0.0.1`. Use Angular, Swagger or HTTP clients to manage endpoints. Angular proxies API and mock traffic to the default backend port 3000; if you change the backend port, update the proxy target and displayed/documented runtime base accordingly. Do not publish or tunnel this development service, even when login is enabled. For a separate frontend origin, set e.g. `CORS_ORIGINS=http://localhost:4200` and restart.
 
 ## First mock
 
@@ -47,7 +47,7 @@ In Swagger, POST a new project to `/api/projects` with `{"name":"Demo store","sl
 
 Call `http://127.0.0.1:3000/mock/demo-store/dev/api/products` in your browser or HTTP client. The response contains the configured array. `projectId` and `environmentId` are management identifiers, while runtime URLs use slugs. Definitions are persisted and can be patched, disabled or deleted without restarting. Each method/path is unique within its environment.
 
-Static mocks provide exact literal path matching (case-sensitive, no parameter patterns or trailing slash). GET, POST, PUT, PATCH and DELETE return configured responses, even if the same path exists in another environment. Query values and request bodies do not select a different response. POST and DELETE mock calls do not mutate any records. For state-aware CRUD, create a collection as described below. Enabled static exact method/path definitions take precedence over the collection engine. Use JSON `null` for 204, 205 or 304. HTTP response headers permit `x-*` metadata (with server-instruction exclusions), `cache-control`, `retry-after` and `etag`. Content type is managed by the server. Delay is 0–5000 ms, request limit 256 KiB, response limit 128 KiB, max JSON depth 32. Namespace slugs use lowercase letters, digits and single hyphens. To delete a nonempty project or environment, delete children explicitly first; accidental cascading deletion is blocked.
+Static mocks provide exact literal path matching (case-sensitive, no parameter patterns or trailing slash). GET, POST, PUT, PATCH and DELETE return configured responses, even if the same path exists in another environment. Query values and request bodies do not select a different response unless matching rules are configured. POST and DELETE mock calls do not mutate any records. For state-aware CRUD, create a collection as described below. Enabled static exact method/path definitions take precedence over the collection engine. Use JSON `null` for 204, 205 or 304. HTTP response headers permit `x-*` metadata (with server-instruction exclusions), `cache-control`, `retry-after` and `etag`. Content type is managed by the server. Delay is 0–5000 ms, request limit 256 KiB, response limit 128 KiB, max JSON depth 32. Namespace slugs use lowercase letters, digits and single hyphens. To delete a nonempty project or environment, delete children explicitly first; accidental cascading deletion is blocked.
 
 ## Persistent collections
 
@@ -75,6 +75,50 @@ Use `?page=1&pageSize=10&sort=price&order=desc&filter.category=Tech&q=notebook` 
 
 The Angular request tester displays actual HTTP status, headers, body and elapsed time, including configured error responses. Requests are restricted to the selected environment. Test mutations can create or change persistent records. EN/ES interface language is stored separately in browser preferences.
 
+## Optional authentication
+
+To enable local administrator login, copy `apps/backend/.env.example` to `apps/backend/.env` and set `MOCKFORGE_ADMIN_USERNAME` (default `admin`) and `MOCKFORGE_ADMIN_PASSWORD` (12–256 characters). Restart the backend. Leave the password empty to disable login. Never commit the .env file or reuse real credentials. Sessions are opaque, memory-backed, expire after eight hours, and are invalidated by restart or logout. The HttpOnly SameSite=Strict session cookie is scoped to /api and is intended for localhost HTTP only. Eight failed attempts in one minute temporarily block login. Angular uses the same-origin proxy; no authorization token is stored in localStorage. Health and mock runtime are independent of the administrator session.
+
+In an environment, choose **Runtime access**, create a named API key and copy its one-time value. Enable **Require API key** when ready. Clients send the value in the `X-Mock-Api-Key` header. It is stored only as a digest in SQLite, and runtime authorization covers static mocks and collection reads/writes. Keys are scoped to one environment; revocation is immediate and a required environment with no keys denies all runtime requests. Do not put keys in URLs, shared logs or source code. The UI tester accepts a transient API key, which is cleared on closing the tester.
+
+## Matching rules, network simulation and generated responses
+
+Edit a static endpoint and open the **Matching rules** tab. Rules are evaluated in array order, with all conditions in a rule required. Query and header conditions are case-sensitive string equality (header names are case-insensitive); body conditions are top-level JSON scalar equality. Only non-sensitive x-* header selectors are supported. Arrays/repeated query values do not equal scalar values. Example:
+
+```json
+[
+  {
+    "when": {"query":{"state":"missing"},"headers":{"x-scenario":"error"}},
+    "statusCode": 404,
+    "response": {"message":"Synthetic product not found"}
+  }
+]
+```
+
+The first qualifying rule supplies status and body; otherwise the default response applies. Endpoint response headers and simulation settings are inherited. Exact enabled static endpoint precedence over collections remains unchanged. Each endpoint supports up to ten rules; no regular expressions or executable predicates.
+
+In the **Network simulation** tab, set jitter (uniform additional 0–N milliseconds), failure rate as an integer percentage, and failure status 503 or 504. Fixed delay plus jitter cannot exceed 5000 ms. At 100% failure the synthetic error always occurs; at 0% normal response processing continues. The feature is limited to static endpoints, including generated and matched variants; collection CRUD is unaffected.
+
+For **Generated JSON**, set response mode to generated and use explicit JSON marker objects. Each request produces fresh synthetic values. For example:
+
+```json
+{
+  "$generate": "repeat",
+  "count": 3,
+  "template": {
+    "id": {"$generate":"uuid"},
+    "name": {"$generate":"name"},
+    "email": {"$generate":"email"},
+    "price": {"$generate":"integer","min":10,"max":100},
+    "active": {"$generate":"boolean"},
+    "category": {"$generate":"choice","values":["Demo A","Demo B"]},
+    "createdAt": {"$generate":"timestamp"}
+  }
+}
+```
+
+Names and emails are explicitly synthetic (example.invalid); integers are inclusive within ±1,000,000,000. Choice accepts 1–100 literal JSON values; repeat accepts 1–100 items. Templates and their worst-case expanded output are limited to 128 KiB. No JavaScript, expressions, interpolation, network lookups or filesystem reads. In static mode marker-shaped JSON remains literal. Rule variants may independently use `"responseMode":"generated"`.
+
 ## Development and verification
 
 ```sh
@@ -91,8 +135,12 @@ pnpm --filter @mockforge/frontend exec playwright install chromium
 pnpm test:frontend
 ```
 
+To also run the browser suite with login enabled, set the synthetic test-only environment variable `MOCKFORGE_E2E_ADMIN_PASSWORD` (12+ characters) before running `pnpm test:frontend`; this is not your real .env password. The default suite covers open administration.
+
 Backend and browser tests use isolated temporary SQLite files and never reset the local database. The browser suite starts dedicated test servers on ports 32100/32101. The development server recompiles on file changes. `pnpm build` compiles the service; `pnpm start:backend` starts compiled output.
 
+- [Phase 3 manual test plan](docs/phase-3-testing.md)
+- [Phase 3 verification record](docs/phase-3-verification.md)
 - [Phase 2 manual test plan](docs/phase-2-testing.md)
 - [Phase 2 verification record](docs/phase-2-verification.md)
 - [Phase 1 verification record](docs/phase-1-verification.md)

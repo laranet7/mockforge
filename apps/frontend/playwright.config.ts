@@ -26,7 +26,7 @@ export default defineConfig({
   },
   webServer: [
     { command: 'pnpm --filter @mockforge/backend db:migrate && pnpm --filter @mockforge/backend build && pnpm --filter @mockforge/backend start', cwd: root,
-      env: { DATABASE_URL: 'file:' + join(directory, 'browser.db').replace(/\\/g, '/'), PORT: '32100', CORS_ORIGINS: 'http://127.0.0.1:32101' }, url: 'http://127.0.0.1:32100/health', timeout: 120000, reuseExistingServer: false },
+      env: { DATABASE_URL: 'file:' + join(directory, 'browser.db').replace(/\\/g, '/'), PORT: '32100', CORS_ORIGINS: 'http://127.0.0.1:32101', MOCKFORGE_ADMIN_USERNAME: 'admin', MOCKFORGE_ADMIN_PASSWORD: process.env.MOCKFORGE_E2E_ADMIN_PASSWORD ?? '' }, url: 'http://127.0.0.1:32100/health', timeout: 120000, reuseExistingServer: false },
     { command: 'pnpm exec ng serve --host 127.0.0.1 --port 32101 --proxy-config proxy.e2e.conf.json', cwd: frontend,
       url: 'http://127.0.0.1:32101', timeout: 120000, reuseExistingServer: false }
   ],

@@ -12,6 +12,7 @@ import { configureApp } from '../src/configure-app';
 import { encodeRecord, queryRecords } from '../src/collections/collection-data';
 
 const original = process.env.DATABASE_URL;
+const authBefore = process.env.MOCKFORGE_ADMIN_PASSWORD;
 const dir = mkdtempSync(join(tmpdir(), 'mockforge-phase2-'));
 let app: NestExpressApplication;
 let count = 0;
@@ -22,12 +23,13 @@ async function start() {
   configureApp(a); await a.init(); return a;
 }
 beforeAll(async () => {
+  process.env.MOCKFORGE_ADMIN_PASSWORD = '';
   process.env.DATABASE_URL = 'file:' + join(dir, 'data.db').replace(/\\/g, '/');
   const prisma = join(dirname(require.resolve('prisma/package.json')), 'build/index.js');
   execFileSync(process.execPath, [prisma, 'migrate', 'deploy', '--schema', 'prisma/schema.prisma'], { env: { ...process.env, RUST_LOG: 'info' }, stdio: 'pipe' });
   app = await start();
 }, 30000);
-afterAll(async () => { await app?.close(); rmSync(dir, { recursive: true, force: true }); if (original === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = original; });
+afterAll(async () => { await app?.close(); if (authBefore === undefined) delete process.env.MOCKFORGE_ADMIN_PASSWORD; else process.env.MOCKFORGE_ADMIN_PASSWORD = authBefore; rmSync(dir, { recursive: true, force: true }); if (original === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = original; });
 async function namespace() {
   const slug = 'demo-' + (++count);
   const p = (await api().post('/api/projects').send({ name: 'Demo', slug }).expect(201)).body;
@@ -56,8 +58,9 @@ describe('Phase 2 migration upgrade', () => {
     const db = new PrismaClient({ datasourceUrl: url });
     try {
       const project = await db.project.create({ data: { name: 'Legacy', slug: 'legacy' } });
-      const environment = await db.environment.create({ data: { name: 'Dev', slug: 'dev', projectId: project.id } });
-      const endpoint = await db.mockEndpoint.create({ data: { environmentId: environment.id, name: 'Preserved', method: 'GET', path: '/legacy', responseJson: '{"preserved":true}' } });
+      const environment = { id: 'legacy-env' }, endpoint = { id: 'legacy-endpoint' };
+      await db.$executeRaw`INSERT INTO Environment (id, projectId, name, slug, updatedAt) VALUES (${environment.id}, ${project.id}, 'Dev', 'dev', CURRENT_TIMESTAMP)`;
+      await db.$executeRaw`INSERT INTO MockEndpoint (id, environmentId, name, method, path, responseJson, updatedAt) VALUES (${endpoint.id}, ${environment.id}, 'Preserved', 'GET', '/legacy', '{"preserved":true}', CURRENT_TIMESTAMP)`;
       await db.$disconnect();
       deploy('prisma/schema.prisma');
       expect(await db.mockEndpoint.findUnique({ where: { id: endpoint.id } })).toMatchObject({ responseJson: '{"preserved":true}', environmentId: environment.id });

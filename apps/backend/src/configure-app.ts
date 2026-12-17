@@ -23,7 +23,7 @@ export function configureApp(app: NestExpressApplication): void {
   app.disable('x-powered-by');
   app.disable('etag');
   const origins = (process.env.CORS_ORIGINS ?? '').split(',').map(origin => origin.trim()).filter(Boolean);
-  // Phase 1 is local and unauthenticated. Prevent browser requests through an arbitrary DNS host.
+  // Local-only runtime. Prevent browser requests through an arbitrary DNS host.
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.hostname !== '127.0.0.1' && req.hostname !== 'localhost') {
       res.status(403).json({ statusCode: 403, message: 'Use localhost or 127.0.0.1' });
@@ -49,6 +49,6 @@ export function configureApp(app: NestExpressApplication): void {
   app.use((req: Request, _res: Response, next: NextFunction) => { captureMockJson(req); next(); });
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false } }));
   app.useGlobalFilters(new DatabaseExceptionFilter());
-  const config = new DocumentBuilder().setTitle('MockForge management API').setDescription('Create projects, environments and static HTTP mocks and persistent collections. Runtime: /mock/{projectSlug}/{environmentSlug}/<path>').setVersion('0.2.0').build();
+  const config = new DocumentBuilder().setTitle('MockForge management API').setDescription('Create projects, environments, configurable HTTP mocks and persistent collections. Runtime: /mock/{projectSlug}/{environmentSlug}/<path>').setVersion('0.3.0').build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
 }

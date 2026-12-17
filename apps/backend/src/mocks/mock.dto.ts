@@ -33,6 +33,26 @@ export class CreateMockDto {
   @IsBoolean()
   enabled?: boolean;
 
+  @ApiPropertyOptional({ enum: ['static','generated'], default: 'static' })
+  @ValidateIf((_, value: unknown) => value !== undefined) @IsIn(['static','generated'])
+  responseMode?: string;
+
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object' }, description: 'Ordered request-match variants' })
+  @Allow()
+  rules?: unknown;
+
+  @ApiPropertyOptional({ default: 0 })
+  @ValidateIf((_, value: unknown) => value !== undefined) @IsInt() @Min(0) @Max(MAX_DELAY_MS)
+  jitterMs?: number;
+
+  @ApiPropertyOptional({ default: 0 })
+  @ValidateIf((_, value: unknown) => value !== undefined) @IsInt() @Min(0) @Max(100)
+  failureRate?: number;
+
+  @ApiPropertyOptional({ enum: [503,504], default: 503 })
+  @ValidateIf((_, value: unknown) => value !== undefined) @IsIn([503,504])
+  failureStatus?: number;
+
   @ApiProperty({ description: 'Any JSON value, including arrays, scalars and null', example: [{ id: 1 }] })
   @Allow()
   response!: unknown;
