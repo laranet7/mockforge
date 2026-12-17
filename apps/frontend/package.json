@@ -1,0 +1,29 @@
+{
+  "name": "@mockforge/frontend",
+  "private": true,
+  "version": "0.2.0",
+  "scripts": {
+    "dev": "ng serve --host 127.0.0.1 --port 4200",
+    "build": "ng build",
+    "typecheck": "ngc --noEmit -p tsconfig.app.json",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@angular/common": "21.2.27",
+    "@angular/compiler": "21.2.27",
+    "@angular/core": "21.2.27",
+    "@angular/forms": "21.2.27",
+    "@angular/platform-browser": "21.2.27",
+    "@angular/router": "21.2.27",
+    "monaco-editor": "0.55.1",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "21.2.33",
+    "@angular/cli": "21.2.33",
+    "@angular/compiler-cli": "21.2.27",
+    "@playwright/test": "1.66.0",
+    "typescript": "5.9.3"
+  }
+}

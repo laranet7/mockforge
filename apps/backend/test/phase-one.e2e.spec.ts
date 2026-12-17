@@ -55,8 +55,8 @@ describe('00001 and 00002: foundation and SQLite', () => {
     const missing = await api().get('/missing').expect(404);
     expect(missing.text).not.toMatch(/stack|node_modules/);
   });
-  it('applies both versioned migrations to a fresh file and can redeploy', async () => {
-    expect(migrate()).toContain('2 migrations');
+  it('applies all versioned migrations to a fresh file and can redeploy', async () => {
+    expect(migrate()).toContain('3 migrations');
     expect(existsSync(join(dir, 'test.db'))).toBe(true);
     expect(migrate()).toContain('No pending migrations');
     await api().get('/api/projects').expect(200, []);

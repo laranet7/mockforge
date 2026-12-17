@@ -31,14 +31,14 @@ export function configureApp(app: NestExpressApplication): void {
     }
     next();
   });
-  if (origins.length) app.enableCors({ origin: origins });
+  if (origins.length) app.enableCors({ origin: origins, exposedHeaders: ['x-total-count', 'x-page', 'x-page-size', 'location'] });
   app.use('/api', (req: Request, res: Response, next: NextFunction) => {
     const origin = req.get('origin');
     if (origin && origin !== `http://${req.get('host')}` && !origins.includes(origin)) {
       res.status(403).json({ statusCode: 403, message: 'Origin is not allowed' });
       return;
     }
-    if (['POST', 'PATCH'].includes(req.method) && !req.is('application/json')) {
+    if (['POST', 'PUT', 'PATCH'].includes(req.method) && !req.is('application/json')) {
       res.status(415).json({ statusCode: 415, message: 'Use application/json for management requests' });
       return;
     }
@@ -49,6 +49,6 @@ export function configureApp(app: NestExpressApplication): void {
   app.use((req: Request, _res: Response, next: NextFunction) => { captureMockJson(req); next(); });
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false } }));
   app.useGlobalFilters(new DatabaseExceptionFilter());
-  const config = new DocumentBuilder().setTitle('MockForge management API').setDescription('Create projects, environments and static HTTP mocks. Runtime: /mock/{projectSlug}/{environmentSlug}/<path>').setVersion('0.1.0').build();
+  const config = new DocumentBuilder().setTitle('MockForge management API').setDescription('Create projects, environments and static HTTP mocks and persistent collections. Runtime: /mock/{projectSlug}/{environmentSlug}/<path>').setVersion('0.2.0').build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
 }
