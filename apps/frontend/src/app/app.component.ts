@@ -13,7 +13,7 @@ import { I18nService } from './i18n.service';
       <a class="brand" routerLink="/projects"><span class="brand-mark"><span></span><span></span><span></span></span><span>mock<span class="brand-accent">forge</span><small>DEV TOOLKIT</small></span></a>
       <p class="nav-label">{{ i18n.t('Management') }}</p>
       @if (auth.status()?.authenticated) { <nav><a class="nav-item" routerLink="/projects" routerLinkActive="active"><span class="nav-symbol">▦</span>{{ i18n.t('Projects') }}</a>
-      <a class="nav-item" href="http://127.0.0.1:3000/docs" target="_blank" rel="noopener noreferrer"><span class="nav-symbol">↗</span>{{ i18n.t('API documentation') }}</a></nav> }
+      <a class="nav-item" href="/docs" target="_blank" rel="noopener noreferrer"><span class="nav-symbol">↗</span>{{ i18n.t('API documentation') }}</a></nav> }
       <div class="sidebar-foot"><div class="local-mark"><span class="connection-dot"></span>{{ i18n.t('Local workspace') }}</div><span>{{ i18n.t(auth.status()?.enabled ? 'Admin login · localhost only' : 'No login · localhost only') }}</span><small>v0.3.0</small></div>
     </aside>
     <div class="main-shell"><header class="topbar"><div class="topbar-title"><span class="muted">{{ i18n.t('Workspace') }}</span><span class="breadcrumb-sep">/</span><strong>MockForge</strong></div>

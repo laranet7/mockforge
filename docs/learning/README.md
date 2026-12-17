@@ -75,3 +75,9 @@ Lee `networkOutcome` y la espera asíncrona del controller. Node no bloquea el h
 ### 00013 — Datos generados
 Revisa `estimate`, `validateResponse` y `generate`. Cada operador está permitido explícitamente; la estimación de expansión evita crear respuestas gigantes. El template es un dato JSON, no JavaScript.
 **Ejercicio:** genera un catálogo de cinco productos con UUID y precios acotados; compara dos respuestas. Prueba el mismo JSON en modo estático. ¿Por qué el límite se calcula antes de persistir una definición? Ejecuta `pnpm test` y revisa las nuevas pruebas con tu mentor.
+
+## Fase 3A · Docker local (00014)
+
+Revisa `Dockerfile`, `compose.yaml` y `docker/nginx.conf`. Docker construye el backend NestJS y el frontend Angular usando las versiones fijadas del workspace. Nginx sirve los archivos compilados y actúa como proxy inverso. Compose conecta los dos servicios y administra un volumen SQLite separado de los archivos de tu repositorio.
+
+**Ejercicio:** ejecuta `docker compose up -d --build`, crea un mock y comprueba la respuesta. Ejecuta `docker compose down` (sin -v) y vuelve a levantarlo. ¿Por qué se conserva el mock aunque el contenedor haya desaparecido? ¿Qué diferencia hay entre el puerto interno 8080 de Nginx y el puerto 4200 del host? ¿Por qué el backend escucha en 0.0.0.0 dentro del contenedor, pero los puertos publicados se restringen a 127.0.0.1? Comprueba los servicios con `docker compose ps` y repasa el [manual](../docker-local.md).

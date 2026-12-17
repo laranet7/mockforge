@@ -185,3 +185,15 @@ test('optional login protects management and persists until sign out', async ({ 
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Administrator sign in'})).toBeVisible();
 });
+
+test('proxies Swagger and its assets on the same origin as the workspace', async ({ request }) => {
+  const document = await request.get('/docs-json');
+  expect(document.ok()).toBe(true);
+  expect((await document.json()).info.title).toBe('MockForge management API');
+  const ui = await request.get('/docs');
+  expect(ui.ok()).toBe(true);
+  expect(await ui.text()).toContain('Swagger UI');
+  const css = await request.get('/docs/swagger-ui.css');
+  expect(css.ok()).toBe(true);
+  expect(css.headers()['content-type']).toContain('text/css');
+});
