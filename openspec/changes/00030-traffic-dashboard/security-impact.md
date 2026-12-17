@@ -1,0 +1,3 @@
+# Security impact
+Security Required: Yes. Pre-implementation review: Use only in-memory metadata aggregates; persist the opt-in flag via additive migration. Do not store concrete runtime paths, credentials, bodies, headers or query values. Keep memory bounded, erase on disable or clear. Only completed requests reaching a known environment are counted; restart loses data. No global cross-project telemetry or external analytics.
+Post-implementation self-review and passed security-focused tests: [Phase 6 verification](../../../docs/phase-6-verification.md). Registry audit reported no known production vulnerabilities. Docker and independent penetration testing not performed.

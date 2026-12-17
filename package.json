@@ -1,0 +1,27 @@
+{
+  "name": "mockforge",
+  "private": true,
+  "version": "1.0.0-rc.3",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev:backend": "pnpm --filter @mockforge/backend dev",
+    "db:generate": "pnpm --filter @mockforge/backend db:generate",
+    "db:migrate": "pnpm --filter @mockforge/backend db:migrate",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @mockforge/backend test && pnpm test:cli",
+    "start:backend": "pnpm --filter @mockforge/backend start",
+    "dev:frontend": "pnpm --filter @mockforge/frontend dev",
+    "test:frontend": "pnpm --filter @mockforge/frontend test:e2e",
+    "docs:generate": "node scripts/render-user-guide.mjs",
+    "docs:check": "node scripts/render-user-guide.mjs --check",
+    "mockforge": "node scripts/mockforge.mjs",
+    "test:cli": "node --test scripts/mockforge.test.mjs"
+  },
+  "bin": {
+    "mockforge": "scripts/mockforge.mjs"
+  }
+}

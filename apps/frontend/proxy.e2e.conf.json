@@ -1,0 +1,42 @@
+{
+  "/api/**": {
+    "target": "http://127.0.0.1:32100",
+    "secure": false,
+    "changeOrigin": false
+  },
+  "/mock/**": {
+    "target": "http://127.0.0.1:32100",
+    "secure": false,
+    "changeOrigin": false
+  },
+  "/health": {
+    "target": "http://127.0.0.1:32100",
+    "secure": false,
+    "changeOrigin": false
+  },
+  "/docs": {
+    "target": "http://127.0.0.1:32100",
+    "secure": false,
+    "changeOrigin": false
+  },
+  "/docs/**": {
+    "target": "http://127.0.0.1:32100",
+    "secure": false,
+    "changeOrigin": false
+  },
+  "/docs-json": {
+    "target": "http://127.0.0.1:32100",
+    "secure": false,
+    "changeOrigin": false
+  },
+  "/docs-yaml": {
+    "target": "http://127.0.0.1:32100",
+    "secure": false,
+    "changeOrigin": false
+  },
+  "/ready": {
+    "target": "http://127.0.0.1:32100",
+    "secure": false,
+    "changeOrigin": false
+  }
+}

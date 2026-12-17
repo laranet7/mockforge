@@ -1,0 +1,2 @@
+# Architecture impact
+Lazy standalone Angular guide route with typed bilingual text and shared literal snippets. No external document fetching, markdown parser or new dependency. Global auth shell remains in force. Dedicated local management POST /api/demo-projects accepts only an empty object; uses existing definition/record validators and an atomic Prisma transaction. Runtime controllers stay unchanged.

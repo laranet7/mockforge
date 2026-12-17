@@ -1,0 +1,45 @@
+services:
+  backend:
+    build:
+      context: .
+      target: backend
+    init: true
+    environment:
+      PORT: "3000"
+      MOCKFORGE_BIND_HOST: "0.0.0.0"
+      DATABASE_URL: "file:/data/mockforge.db"
+      MOCKFORGE_OUTBOUND_ORIGINS: "${MOCKFORGE_OUTBOUND_ORIGINS:-}"
+      MOCKFORGE_ADMIN_USERNAME: "${MOCKFORGE_ADMIN_USERNAME:-admin}"
+      MOCKFORGE_ADMIN_PASSWORD: "${MOCKFORGE_ADMIN_PASSWORD:-}"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - mockforge_data:/data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+  frontend:
+    build:
+      context: .
+      target: frontend
+    ports:
+      - "127.0.0.1:4200:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+volumes:
+  mockforge_data:

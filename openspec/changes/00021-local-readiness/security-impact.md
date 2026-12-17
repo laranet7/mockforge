@@ -1,0 +1,2 @@
+# Security impact
+Security Required: Yes. Pre-review: scope by project and environment; validate untrusted input and cap resource use. No remote or production-grade public exposure, server infrastructure or external DB. Never use real data or secrets. Post-review: scoped runtime and management, bounded synthetic inputs, no new dependencies. Reviewed tests and implementation; see [verification](../../../docs/phase-4-verification.md). Local-only and no independent security review.

@@ -1,0 +1,2 @@
+# Design
+Responsive article layout with searchable chapter navigation, progress-free headings, numbered instructions, fixed-width scrollable selectable code blocks and clipboard feedback. Demo action explicitly creates a new synthetic project, returns namespace IDs/slugs and links to workspace. Swapping EN/ES retains chapter identity and snippets. Errors remain visible; no silent writes or overwrite.
