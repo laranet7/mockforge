@@ -1,0 +1,2 @@
+# Design
+Keep existing page heading, demo panel and all chapter styling. Desktop: resize-aware shell, non-scrolling search area, scrollable chapter list and scrollable article, stable scrollbar gutters; small viewports may use page scroll to access the bounded panels. Mobile: stacked layout with existing bounded chapter list and natural article scroll. Previous/next and direct routes update chapter and reset desktop reader. Avoid programmatic document scrolling on desktop. Preserve keyboard access with focusable reading pane.

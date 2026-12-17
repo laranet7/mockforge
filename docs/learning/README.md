@@ -91,3 +91,13 @@ Explora `guide-content.ts` y el componente Angular de la guía: una fuente tipad
 **Verificación:** `pnpm docs:generate && pnpm docs:check && pnpm typecheck && pnpm test`.
 
 **Pregunta de revisión:** ¿qué ocurriría si la creación del proyecto y de sus hijos se hiciera en peticiones independientes y la tercera fallara? ¿Cómo evita una transacción que quede una demo parcial?
+
+## Fase 3B · Navegación estable (00016)
+
+Una aplicación con panel lateral y contenido de distinta longitud puede sufrir saltos si usa `scrollIntoView` sobre un título: el navegador desplaza sus ancestros, incluida la página. En la guía, la combinación de una columna flex, pistas grid acotadas, `min-height: 0` y `overflow: auto` separa los paneles de lectura y navegación. Un efecto de Angular posterior al render lee el capítulo actual y restablece únicamente `scrollTop` del artículo.
+
+**Ejercicio:** compara la posición del buscador al alternar un capítulo corto y otro largo, desplazando antes el panel derecho y la lista de capítulos. Comprueba que solo el desplazamiento del artículo vuelve a cero. Prueba también Atrás y Siguiente.
+
+**Verificación:** `pnpm typecheck && pnpm build`; ejecuta `pnpm --filter @mockforge/frontend exec playwright test tests/guide.spec.ts`.
+
+**Pregunta de revisión:** ¿por qué reiniciar el desplazamiento de un elemento concreto después de cambiar la ruta es más predecible que llamar a `scrollIntoView` desde el evento de clic?
