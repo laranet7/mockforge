@@ -7,4 +7,4 @@
 | Unknown route | Supertest GET /missing | 404, no stack trace |
 | Configuration error | Start a second instance on the same port | Visible bind failure, first instance unaffected |
 
-Runtime evidence is pending implementation. Attach command output, environment versions and review findings without credentials.
+Observed: all planned checks passed, including actual bind collision. See [Phase 1 verification](../../../docs/phase-1-verification.md). Maintainer manual acceptance pending.

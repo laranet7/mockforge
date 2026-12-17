@@ -64,7 +64,7 @@ artifacts:
   generates: database-impact.md
   description: Database impact
   template: database-impact.md
-  instruction: 'DBA: justify Yes/No. Address isolation, Prisma migrations, JSONB validation and reset semantics
+  instruction: 'DBA: justify Yes/No. Address isolation, Prisma migrations, JSON validation and reset semantics
     when relevant. Use English and distinguish planned work from verified results.'
   requires:
   - design

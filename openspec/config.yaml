@@ -1,10 +1,10 @@
 schema: mockforge-v1
 context: |
   MockForge is a public, self-hosted HTTP mocking tool. Use synthetic data only.
-  Planned modular monolith: Node.js LTS, strict TypeScript, NestJS, Angular, PostgreSQL 18,
+  Planned modular monolith: Node.js LTS, strict TypeScript, NestJS, Angular, SQLite,
   Prisma, pnpm and Docker Compose. Defer Redis and BullMQ until justified.
   Separate management operations from mock traffic. Planned modes: static JSON, safe
-  generated data and resettable CRUD datasets. These are goals, not shipped features.
+  generated data and resettable CRUD datasets. Optional administration login in a later phase. Phase 1 covers the backend, SQLite, projects/environments and static responses.
   English code, specs, commits and public docs. Spanish exercises in docs/learning.
 rules:
   proposal:

@@ -1,0 +1,16 @@
+{
+  "name": "mockforge",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@11.25.0",
+  "engines": { "node": ">=24 <25" },
+  "scripts": {
+    "dev:backend": "pnpm --filter @mockforge/backend dev",
+    "db:generate": "pnpm --filter @mockforge/backend db:generate",
+    "db:migrate": "pnpm --filter @mockforge/backend db:migrate",
+    "build": "pnpm --filter @mockforge/backend build",
+    "typecheck": "pnpm --filter @mockforge/backend typecheck",
+    "test": "pnpm --filter @mockforge/backend test",
+    "start:backend": "pnpm --filter @mockforge/backend start"
+  }
+}
