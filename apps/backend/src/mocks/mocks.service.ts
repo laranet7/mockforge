@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { EnvironmentsService } from '../environments/environments.service';
 import { CreateMockDto, UpdateMockDto } from './mock.dto';
 import { createDefinition, publicDefinition, updateDefinition } from './mock-definition';
+import type { SequenceStep } from './response-controls';
 import { MocksRepository } from './mocks.repository';
 
 @Injectable()
@@ -26,8 +27,10 @@ export class MocksService {
     return publicDefinition(await this.repository.update(projectId, environmentId, id, updateDefinition(current, dto)));
   }
   async delete(projectId: string, environmentId: string, id: string): Promise<void> { await this.repository.delete(projectId, environmentId, id); }
+  async resetSequence(p:string,e:string,id:string){return publicDefinition(await this.repository.reset(p,e,id));}
+  advance(id:string,environmentId:string,steps:SequenceStep[],mode:string){return this.repository.advance(id,environmentId,steps,mode);}
   async tryResolve(projectSlug: string, environmentSlug: string, method: string, path: string) {
     const endpoint = await this.repository.match(projectSlug, environmentSlug, method, path);
-    return endpoint ? publicDefinition(endpoint) : null;
+    return endpoint ? { ...publicDefinition(endpoint.row), params:endpoint.params } : null;
   }
 }

@@ -26,3 +26,10 @@ Phase 1 PR #1, Phase 2 PR #2 and Phase 3 PR #3 were merged into develop with mai
 | [00020](00020-openapi-import/proposal.md) | 2026-12-17 | OpenAPI import | Implemented; local validation passed; Docker acceptance and archival pending |
 | [00021](00021-local-readiness/proposal.md) | 2026-12-17 | Deployment readiness | Implemented; local validation passed; Docker acceptance and archival pending |
 | [00022](00022-release-candidate/proposal.md) | 2026-12-17 | Release candidate | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00023](00023-dynamic-paths/proposal.md) | 2026-12-17 | Dynamic paths | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00024](00024-request-templates/proposal.md) | 2026-12-17 | Request-based responses | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00025](00025-visual-generator/proposal.md) | 2026-12-17 | Visual data and JSON schema builder | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00026](00026-response-sequences/proposal.md) | 2026-12-17 | Stateful response sequences | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00027](00027-postman-import/proposal.md) | 2026-12-17 | Postman collection import | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00028](00028-upstream-proxy/proposal.md) | 2026-12-17 | Selective upstream fallback | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00029](00029-simulated-webhooks/proposal.md) | 2026-12-17 | Simulated webhook delivery | Implemented; local validation passed; Docker acceptance and archival pending |

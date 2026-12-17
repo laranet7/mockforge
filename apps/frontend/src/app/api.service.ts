@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse, HttpParams, HttpHeaders } from '@angular
 import { firstValueFrom } from 'rxjs';
 
 export interface Namespace { id: string; name: string; slug: string; createdAt: string; updatedAt: string }
-export interface Endpoint { id: string; name: string; method: string; path: string; statusCode: number; delayMs: number; enabled: boolean; response: unknown; headers: Record<string, string>; responseMode: string; rules: unknown[]; jitterMs: number; failureRate: number; failureStatus: number }
+export interface Endpoint { id: string; name: string; method: string; path: string; statusCode: number; delayMs: number; enabled: boolean; response: unknown; headers: Record<string, string>; responseMode: string; rules: unknown[]; sequence:unknown[]; sequenceMode:string; sequenceIndex:number; jitterMs: number; failureRate: number; failureStatus: number }
 export interface ApiKey { id: string; name: string; prefix: string; createdAt: string }
 export interface RuntimeSettings { requireApiKey: boolean; keys: ApiKey[] }
 export interface Collection { id: string; name: string; basePath: string; enabled: boolean; initialCount: number; recordCount: number }

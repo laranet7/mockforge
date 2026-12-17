@@ -6,6 +6,7 @@ import { DatabaseService } from '../database/database.service';
 import { CreateNamespaceDto } from '../common/namespace.dto';
 import { object, overlappingPath, parseSeed, settings, type JsonRecord } from '../collections/collection-data';
 import { createDefinition, hasNoBody, publicDefinition } from '../mocks/mock-definition';
+import { routeShape } from '../phase-five/dynamic-path';
 import { CreateMockDto, MOCK_METHODS } from '../mocks/mock.dto';
 
 const LIMIT=240*1024;
@@ -18,9 +19,9 @@ function array(input:unknown,max:number,label:string):unknown[]{if(!Array.isArra
 const size=(input:unknown)=>Buffer.byteLength(JSON.stringify(input));
 function limited<T>(input:T):T{if(size(input)>LIMIT)throw new BadRequestException('Portable JSON exceeds 240 KiB');return input;}
 function namespace(input:unknown){const o=object(input);const n=dto(CreateNamespaceDto,{name:o['name'],slug:o['slug']});return {name:n.name.trim(),slug:n.slug};}
-function endpoint(input:unknown){const raw=object(input),parsed=dto(CreateMockDto,input); parsed.response=raw['response']; if (Object.hasOwn(raw,'rules')) parsed.rules=raw['rules']; if(Object.hasOwn(raw,'headers')) parsed.headers=object(raw['headers']); return createDefinition(parsed);}
+function endpoint(input:unknown){const raw=object(input),parsed=dto(CreateMockDto,input); parsed.response=raw['response']; if (Object.hasOwn(raw,'rules')) parsed.rules=raw['rules']; if(Object.hasOwn(raw,'sequence')) parsed.sequence=raw['sequence']; if(Object.hasOwn(raw,'headers')) parsed.headers=object(raw['headers']); return createDefinition(parsed);}
 function portableEndpoint(row:Parameters<typeof publicDefinition>[0]){
-  const {id,environmentId,createdAt,updatedAt,...definition}=publicDefinition(row);
+  const {id,environmentId,createdAt,updatedAt,sequenceIndex,...definition}=publicDefinition(row);
   return definition;
 }
 @Injectable()
@@ -60,7 +61,7 @@ export class PortabilityService {
     const project=object(bundle['project']),n=namespace({name:o['name']??project['name'],slug:o['slug']});
     const envs=array(project['environments'],20,'environments').map(value=>{
       const env=object(value), e=namespace(env), endpoints=array(env['endpoints'],200,'endpoints').map(endpoint);
-      if(new Set(endpoints.map(m=>m.method+' '+m.path)).size!==endpoints.length)throw new BadRequestException('Duplicate endpoint in bundle');
+      if(new Set(endpoints.map(m=>m.method+' '+m.routeShape)).size!==endpoints.length)throw new BadRequestException('Duplicate endpoint in bundle');
       const collections=array(env['collections'],50,'collections').map(value=>{
         const c=object(value), config=settings({name:c['name'],basePath:c['basePath'],enabled:c['enabled'],initialRecords:c['initialRecords']});
         const seed=parseSeed(c['initialRecords']),rows=Object.hasOwn(c,'records')?parseSeed(c['records']):seed;
@@ -77,7 +78,7 @@ export class PortabilityService {
         if(env.endpoints.length)await tx.mockEndpoint.createMany({data:env.endpoints.map(d=>({...d,environmentId:e.id}))});
         for(const {rows,...config} of env.collections){const c=await tx.collection.create({data:{...config,environmentId:e.id}});if(rows.length)await tx.mockRecord.createMany({data:rows.map(({recordKey,dataJson})=>({collectionId:c.id,recordKey,dataJson}))});}
       }
-      return {project:created,warnings:['Runtime keys, mock authentication users/settings and inspector history are not imported. Configure access before use.']};
+      return {project:created,warnings:['Runtime keys, mock authentication users/settings and inspector history are not imported. Configure access before use.','Outbound destinations and sequence progress are not imported.']};
     },{timeout:15000});
   }
   async openapi(input:unknown){
@@ -112,6 +113,52 @@ export class PortabilityService {
     const result=await this.import({name:n.name,slug:n.slug,bundle:{format:'mockforge-project',version:1,project:{name:n.name,slug:n.slug,environments:[{name:'Development',slug:'dev',endpoints,collections:[]}]}}});
     return {...result,imported:endpoints.length,warnings:[...result.warnings,...warnings]};
   }
+  async postman(input:unknown){
+    const o=object(input),n=namespace(o),doc=object(limited(o['document'])),info=object(doc['info'],'Postman info');
+    if(typeof info['schema']!=='string'||!/^https?:\/\/schema\.getpostman\.com\/json\/collection\/v2\.1\.0\/collection\.json$/.test(info['schema']))throw new BadRequestException('Only Postman collection v2.1 JSON is supported');
+    const endpoints:JsonRecord[]=[],warnings:string[]=[],seen=new Set<string>();
+    let count=0;
+    const warn=(v:string)=>{if(warnings.length<200)warnings.push(v.slice(0,300));};
+    function pathOf(value:unknown):string{
+      if(value&&typeof value==='object'&&!Array.isArray(value)){
+        const url=object(value);
+        if(Array.isArray(url['path'])&&url['path'].every(p=>typeof p==='string'))return '/'+url['path'].join('/');
+        value=url['raw'];
+      }
+      if(typeof value!=='string'||value.length>2048)throw new BadRequestException('Invalid Postman URL');
+      const raw=value.split(/[?#]/)[0]!.replace(/^\{\{[^{}]+\}\}/,'');
+      if(raw.startsWith('/'))return raw;
+      // The origin is never used to make a network connection.
+      const url=new URL(raw);if(!['http:','https:'].includes(url.protocol))throw new BadRequestException('Invalid Postman URL');return url.pathname;
+    }
+    function walk(items:unknown,depth:number){
+      if(depth>12)throw new BadRequestException('Postman folder nesting exceeds 12 levels');
+      for(const item of array(items,200,'Postman items')){
+        if(++count>400)throw new BadRequestException('At most 400 Postman items and folders');
+        const row=object(item),name=typeof row['name']==='string'&&row['name'].trim()?row['name'].slice(0,100):'Imported request';
+        if(Array.isArray(row['item'])){walk(row['item'],depth+1);continue;}
+        try{
+          const r=object(row['request']),method=String(r['method']).toUpperCase(),path=pathOf(r['url']),shape=routeShape(path),key=method+' '+shape;
+          if(!MOCK_METHODS.some(m=>m===method)||seen.has(key)){warn(name+': unsupported or duplicate operation');continue;}
+          let statusCode=200,response:unknown=null,found=false;
+          if(Array.isArray(row['response']))for(const example of row['response'].slice(0,20)){
+            try{const r=object(example),code=r['code'];if(typeof code!=='number'||!Number.isInteger(code)||code<200||code>599)continue;
+              const body=hasNoBody(code)?null:typeof r['body']==='string'&&r['body'].trim()?JSON.parse(r['body']):null;
+              statusCode=code;response=body;found=true;break;
+            }catch{ /* skip non-JSON example */ }
+          }
+          if(!found)warn(name+': no saved JSON response; null used');
+          const definition={name,method,path,statusCode,response};
+          endpoint(definition);endpoints.push(definition);seen.add(key);
+        }catch{warn(name+': invalid or unsupported request omitted');}
+      }
+    }
+    walk(doc['item'],0);
+    if(!endpoints.length||endpoints.length>200)throw new BadRequestException('Postman must contain 1–200 supported operations');
+    const result=await this.import({name:n.name,slug:n.slug,bundle:{format:'mockforge-project',version:1,project:{...n,environments:[{name:'Development',slug:'dev',endpoints,collections:[]}]}}});
+    return {...result,imported:endpoints.length,warnings:[...result.warnings,...warnings]};
+  }
+
 }
 @ApiTags('Project portability')
 @Controller('api/project-tools')
@@ -119,5 +166,6 @@ export class PortabilityController {
   constructor(private readonly portability:PortabilityService){}
   @Get(':id/export') export(@Param('id') id:string,@Query('records') records?:string){return this.portability.export(id,records==='true');}
   @Post('import') import(@Body() input:unknown){return this.portability.import(input);}
+  @Post('postman') postman(@Body() input:unknown){return this.portability.postman(input);}
   @Post('openapi') openapi(@Body() input:unknown){return this.portability.openapi(input);}
 }

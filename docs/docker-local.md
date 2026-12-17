@@ -77,3 +77,7 @@ docker compose -p mockforge-restore ps
 ```
 
 Manually validate the restored data and readiness. To return to the original stack, stop the restore stack (`docker compose -p mockforge-restore down`, no `-v`) and run `docker compose up -d`. Keep backups outside the repository or gitignored. Production public exposure is not supported; leave both published ports on loopback.
+
+## Optional Phase 5 outbound destinations
+
+No destinations are enabled by default. For a synthetic API or webhook receiver you control, set an exact comma-separated HTTP(S) origin list in the root .env file, e.g. MOCKFORGE_OUTBOUND_ORIGINS=http://host.docker.internal:8085 for a host test service reachable from Docker Desktop. Do not allowlist production or untrusted origins. Then recreate the backend with docker compose up -d --force-recreate backend. Enable runtime API-key requirements before configuring any upstream fallback; webhooks are manually sent using the administrative interface. See the bilingual guide. Remove the allowlist and recreate the backend to disable all egress.

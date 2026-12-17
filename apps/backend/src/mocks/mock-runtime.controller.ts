@@ -3,6 +3,8 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { setTimeout } from 'node:timers/promises';
 import { CollectionsService } from '../collections/collections.service';
+import { renderTemplate } from '../phase-five/request-template';
+import { OutboundService } from '../phase-five/outbound';
 import { generate, matchRule, networkOutcome } from './response-controls';
 import { hasNoBody } from './mock-definition';
 import { MocksService } from './mocks.service';
@@ -16,7 +18,7 @@ import { RuntimeAccessService } from '../runtime-access/runtime-access';
 @ApiExcludeController()
 @Controller('mock')
 export class MockRuntimeController {
-  constructor(private readonly mocks: MocksService, private readonly collections: CollectionsService, private readonly access: RuntimeAccessService, private readonly inspector: InspectorService, private readonly auth: MockAuthenticationService) {}
+  constructor(private readonly mocks: MocksService, private readonly collections: CollectionsService, private readonly access: RuntimeAccessService, private readonly inspector: InspectorService, private readonly auth: MockAuthenticationService, private readonly outbound:OutboundService) {}
 
   @All(':projectSlug/:environmentSlug/*path')
   async dispatch(@Param('projectSlug') projectSlug: string, @Param('environmentSlug') environmentSlug: string,
@@ -29,21 +31,24 @@ export class MockRuntimeController {
     if (env && await this.auth.dispatch(env, req, res, path)) return;
     const endpoint = await this.mocks.tryResolve(projectSlug, environmentSlug, req.method, path);
     if (endpoint) {
-      res.locals['mockVariant'] = 'static';
+      res.locals['mockVariant'] = endpoint.path.includes(':')?'parameterized':'static';
       const network = networkOutcome(endpoint.delayMs, endpoint.jitterMs, endpoint.failureRate, endpoint.failureStatus);
       if (network.delay > 0) await setTimeout(network.delay);
       if (res.destroyed) return;
       if (network.failure) { res.locals['mockVariant'] = 'network-failure'; res.status(network.failure).json({ statusCode: network.failure, message: 'Simulated network failure' }); return; }
-      const rule = matchRule(endpoint.rules, req);
-      const selected = rule ?? endpoint;
+      const rule = matchRule(endpoint.rules, req, endpoint.params);
+      const sequence = !rule && endpoint.sequence.length ? await this.mocks.advance(endpoint.id,endpoint.environmentId,endpoint.sequence,endpoint.sequenceMode) : null;
+      const selected = rule ?? sequence?.step ?? endpoint;
+      if(sequence) res.locals['mockVariant']='sequence-'+(sequence.index+1);
       if (rule) res.locals['mockVariant'] = 'rule-' + (endpoint.rules.indexOf(rule) + 1);
+      const payload = selected.responseMode === 'generated' ? generate(selected.response) : selected.responseMode === 'template' ? renderTemplate(selected.response,req,endpoint.params) : selected.response;
       res.set(endpoint.headers).status(selected.statusCode);
       if (hasNoBody(selected.statusCode)) res.end();
-      else res.type('application/json').end(JSON.stringify(selected.responseMode === 'generated' ? generate(selected.response) : selected.response));
+      else res.type('application/json').end(JSON.stringify(payload));
       return;
     }
     const scope = await this.collections.match(projectSlug, environmentSlug, path);
-    if (!scope) throw new NotFoundException('Mock endpoint not found');
+    if (!scope) { if(env&&await this.outbound.proxy(env,req,res,path))return; throw new NotFoundException('Mock endpoint not found'); }
     res.locals['mockVariant'] = 'collection';
     const { projectId: p, environmentId: e, collectionId: c, key } = scope;
     if (['POST','PUT','PATCH'].includes(req.method) && !req.is('application/json')) {

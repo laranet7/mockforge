@@ -59,7 +59,7 @@ describe('00001 and 00002: foundation and SQLite', () => {
     expect(missing.text).not.toMatch(/stack|node_modules/);
   });
   it('applies all versioned migrations to a fresh file and can redeploy', async () => {
-    expect(migrate()).toContain('5 migrations');
+    expect(migrate()).toContain('6 migrations');
     expect(existsSync(join(dir, 'test.db'))).toBe(true);
     expect(migrate()).toContain('No pending migrations');
     await api().get('/api/projects').expect(200, []);
@@ -161,7 +161,7 @@ describe('00004: static mocks', () => {
   });
   it('validates input, safe headers, limits, body size, origin and host', async () => {
     const n = await namespace();
-    for (const extra of [{ path: '/api/:id' }, { path: '/api/../product' }, { path: '/a/' }, { method: 'TRACE' }, { statusCode: 100 }, { statusCode: 600 }, { delayMs: -1 }, { delayMs: 5001 }, { statusCode: null }, { enabled: null }, { headers: { 'Set-Cookie': 'a=1' } }, { headers: { 'x-test': 'bad\r\nline' } }, { headers: { 'Content-Length': '0' } }, { response: 'x'.repeat(131073) }]) {
+    for (const extra of [{ path: '/api/:bad-parameter' }, { path: '/api/../product' }, { path: '/a/' }, { method: 'TRACE' }, { statusCode: 100 }, { statusCode: 600 }, { delayMs: -1 }, { delayMs: 5001 }, { statusCode: null }, { enabled: null }, { headers: { 'Set-Cookie': 'a=1' } }, { headers: { 'x-test': 'bad\r\nline' } }, { headers: { 'Content-Length': '0' } }, { response: 'x'.repeat(131073) }]) {
       await api().post(n.endpoints).send({ ...definition, ...extra }).expect(400);
     }
     const { response: _, ...withoutResponse } = definition;

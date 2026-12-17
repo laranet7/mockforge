@@ -1,13 +1,17 @@
 import { BadRequestException } from '@nestjs/common';
 import type { MockEndpoint } from '@prisma/client';
 import { validateHeaderName, validateHeaderValue } from 'node:http';
-import { encodeRules, validateResponse, type ResponseRule } from './response-controls';
+import { routeShape } from '../phase-five/dynamic-path';
+import { encodeRules, encodeSequence, validateResponse, type ResponseRule, type SequenceStep } from './response-controls';
 import { CreateMockDto, UpdateMockDto, MAX_DELAY_MS, MOCK_METHODS } from './mock.dto';
 
 export interface MockDefinition {
   name: string;
   method: string;
   path: string;
+  routeShape: string;
+  sequenceJson: string;
+  sequenceMode: string;
   statusCode: number;
   delayMs: number;
   enabled: boolean;
@@ -50,9 +54,8 @@ export function encodeHeaders(headers: Record<string, unknown>): string {
 }
 
 export function validateDefinition(definition: MockDefinition): MockDefinition {
-  if (definition.path.split('/').some(segment => segment === '.' || segment === '..')) {
-    throw new BadRequestException('Dot segments are not allowed in mock paths');
-  }
+  definition.routeShape=routeShape(definition.path);
+  if(!['hold','cycle'].includes(definition.sequenceMode))throw new BadRequestException('Invalid sequence mode');
   if (!MOCK_METHODS.some(method => method === definition.method) || !Number.isInteger(definition.delayMs)
       || definition.delayMs < 0 || definition.delayMs > MAX_DELAY_MS || !Number.isInteger(definition.statusCode)
       || definition.statusCode < 200 || definition.statusCode > 599) {
@@ -71,7 +74,7 @@ export function validateDefinition(definition: MockDefinition): MockDefinition {
 
 export function createDefinition(dto: CreateMockDto): MockDefinition {
   return validateDefinition({
-    name: dto.name.trim(), method: dto.method, path: dto.path, statusCode: dto.statusCode ?? 200,
+    name: dto.name.trim(), method: dto.method, path: dto.path, routeShape: '', sequenceJson: encodeSequence(dto.sequence===undefined?[]:dto.sequence), sequenceMode:dto.sequenceMode??'hold', statusCode: dto.statusCode ?? 200,
     delayMs: dto.delayMs ?? 0, enabled: dto.enabled ?? true,
     responseJson: encodeResponse(dto.response), responseMode: dto.responseMode ?? 'static',
     rulesJson: encodeRules(dto.rules === undefined ? [] : dto.rules), jitterMs: dto.jitterMs ?? 0, failureRate: dto.failureRate ?? 0, failureStatus: dto.failureStatus ?? 503, headersJson: encodeHeaders(dto.headers ?? {}),
@@ -81,7 +84,7 @@ export function createDefinition(dto: CreateMockDto): MockDefinition {
 export function updateDefinition(current: MockEndpoint, dto: UpdateMockDto): MockDefinition {
   if (Object.values(dto).every(value => value === undefined)) throw new BadRequestException('Provide at least one field');
   return validateDefinition({
-    name: dto.name?.trim() ?? current.name, method: dto.method ?? current.method, path: dto.path ?? current.path,
+    name: dto.name?.trim() ?? current.name, method: dto.method ?? current.method, path: dto.path ?? current.path, routeShape: '', sequenceJson:dto.sequence===undefined?current.sequenceJson:encodeSequence(dto.sequence), sequenceMode:dto.sequenceMode??current.sequenceMode,
     statusCode: dto.statusCode ?? current.statusCode, delayMs: dto.delayMs ?? current.delayMs,
     enabled: dto.enabled ?? current.enabled,
     responseJson: dto.response === undefined ? current.responseJson : encodeResponse(dto.response),
@@ -92,6 +95,6 @@ export function updateDefinition(current: MockEndpoint, dto: UpdateMockDto): Moc
   });
 }
 
-export function publicDefinition({ responseJson, headersJson, rulesJson, ...rest }: MockEndpoint) {
-  return { ...rest, response: JSON.parse(responseJson) as unknown, rules: JSON.parse(rulesJson) as ResponseRule[], headers: JSON.parse(headersJson) as Record<string, string> };
+export function publicDefinition({ responseJson, headersJson, rulesJson, routeShape, sequenceJson, ...rest }: MockEndpoint) {
+  return { ...rest, sequence:JSON.parse(sequenceJson) as SequenceStep[], response: JSON.parse(responseJson) as unknown, rules: JSON.parse(rulesJson) as ResponseRule[], headers: JSON.parse(headersJson) as Record<string, string> };
 }

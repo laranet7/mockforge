@@ -13,6 +13,7 @@
       <a [routerLink]="['/workspace', p.id, e.id, 'access']" [class.active]="section() === 'access'" [attr.aria-current]="section() === 'access' ? 'page' : null">{{ i18n.t('Runtime access') }}</a>
       <a [routerLink]="['/workspace', p.id, e.id, 'inspector']" [class.active]="section() === 'inspector'" [attr.aria-current]="section() === 'inspector' ? 'page' : null">{{ i18n.t('Request inspector') }}</a>
       <a [routerLink]="['/workspace', p.id, e.id, 'auth']" [class.active]="section() === 'auth'" [attr.aria-current]="section() === 'auth' ? 'page' : null">{{ i18n.t('Mock authentication') }}</a>
+      <a [routerLink]="['/workspace', p.id, e.id, 'outbound']" [class.active]="section() === 'outbound'" [attr.aria-current]="section() === 'outbound' ? 'page' : null">{{ i18n.t('Outbound API tools') }}</a>
     </nav>
     @if (section() === 'endpoints') {
       <section class="panel endpoint-panel">
@@ -24,8 +25,8 @@
         @else {
           <div class="table-scroll"><table><thead><tr><th>{{ i18n.t('Method') }}</th><th>{{ i18n.t('Endpoint') }}</th><th>{{ i18n.t('HTTP status') }}</th><th>{{ i18n.t('Delay') }}</th><th>{{ i18n.t('Status') }}</th><th>{{ i18n.t('Actions') }}</th></tr></thead><tbody>
           @for (item of filtered(); track item.id) {
-            <tr><td><span class="method" [attr.data-method]="item.method">{{ item.method }}</span></td><td><strong>{{ item.name }}</strong><code>{{ item.path }}</code></td><td><span class="status-number" [class.error-status]="item.statusCode >= 400">{{ item.statusCode }}</span></td><td class="numeric">{{ item.delayMs }} ms</td>
-            <td><button class="state-button" [class.disabled-state]="!item.enabled" [disabled]="busy()" (click)="toggle(item, 'endpoints')"><span class="connection-dot"></span>{{ i18n.t(item.enabled ? 'Enabled' : 'Disabled') }}</button></td><td><div class="row-actions"><button class="test-button" (click)="openTest(item.method, item.path)">{{ i18n.t('Test') }}</button><button class="text-button" (click)="openEndpoint(item)">{{ i18n.t('Edit') }}</button><button class="danger-ghost" (click)="askEndpoint(item)">{{ i18n.t('Delete') }}</button></div></td></tr>
+            <tr><td><span class="method" [attr.data-method]="item.method">{{ item.method }}</span></td><td><strong>{{ item.name }}</strong><code>{{ item.path }}</code> @if(item.sequence.length){<small>{{i18n.t('Sequence')}} · {{item.sequence.length}} {{i18n.t('steps')}}</small>}</td><td><span class="status-number" [class.error-status]="item.statusCode >= 400">{{ item.statusCode }}</span></td><td class="numeric">{{ item.delayMs }} ms</td>
+            <td><button class="state-button" [class.disabled-state]="!item.enabled" [disabled]="busy()" (click)="toggle(item, 'endpoints')"><span class="connection-dot"></span>{{ i18n.t(item.enabled ? 'Enabled' : 'Disabled') }}</button></td><td><div class="row-actions"><button class="test-button" (click)="openTest(item.method, item.path)">{{ i18n.t('Test') }}</button>@if(item.sequence.length){<button class="text-button" [disabled]="busy()" (click)="resetSequence(item)">{{i18n.t('Reset sequence')}}</button>}<button class="text-button" (click)="openEndpoint(item)">{{ i18n.t('Edit') }}</button><button class="danger-ghost" (click)="askEndpoint(item)">{{ i18n.t('Delete') }}</button></div></td></tr>
           } @empty { <tr><td colspan="6" class="empty-state">{{ i18n.t('No matching endpoints') }}</td></tr> }
           </tbody></table></div>
         }
@@ -34,6 +35,8 @@
       <mf-inspector [path]="path()"></mf-inspector>
     } @else if (section() === 'auth') {
       <mf-mock-auth [path]="path()" [base]="url()"></mf-mock-auth>
+    } @else if (section() === 'outbound') {
+      <mf-outbound-tools [path]="path()"></mf-outbound-tools>
     } @else if (section() === 'access') {
       <mf-runtime-settings [path]="path()"></mf-runtime-settings>
     } @else {
@@ -71,23 +74,31 @@
       @if (m.kind === 'endpoint') {
         <form [formGroup]="mockForm" class="form-stack" id="mock-form" (ngSubmit)="save()">
           <label>{{ i18n.t('Name') }}<input formControlName="name" required></label>
-          <div class="form-grid method-path"><label>{{ i18n.t('Method') }}<select formControlName="method">@for (method of methods; track method) { <option>{{ method }}</option> }</select></label><label>{{ i18n.t('Path') }}<input formControlName="path" required></label></div>
+          <div class="form-grid method-path"><label>{{ i18n.t('Method') }}<select formControlName="method">@for (method of methods; track method) { <option>{{ method }}</option> }</select></label><label>{{ i18n.t('Path') }}<input formControlName="path" [attr.aria-label]="i18n.t('Path')" required><small>{{i18n.t('Use /users/:id for named path parameters.')}}</small></label></div>
           <div class="form-grid"><label>{{ i18n.t('HTTP status') }}<input type="number" min="200" max="599" formControlName="statusCode"></label><label>{{ i18n.t('Delay (ms)') }}<input type="number" min="0" max="5000" formControlName="delayMs"></label></div>
           <label class="checkbox"><input type="checkbox" formControlName="enabled">{{ i18n.t('Enabled') }}</label>
           <div class="endpoint-tabs" role="group" [attr.aria-label]="i18n.t('Endpoint configuration')">
             <button type="button" [class.active]="endpointPanel() === 'response'" [attr.aria-pressed]="endpointPanel() === 'response'" (click)="endpointPanel.set('response')">{{ i18n.t('Response') }}</button>
             <button type="button" [class.active]="endpointPanel() === 'rules'" [attr.aria-pressed]="endpointPanel() === 'rules'" (click)="endpointPanel.set('rules')">{{ i18n.t('Matching rules') }}</button>
+            <button type="button" [class.active]="endpointPanel() === 'sequence'" [attr.aria-pressed]="endpointPanel() === 'sequence'" (click)="endpointPanel.set('sequence')">{{i18n.t('Response sequence')}}</button>
             <button type="button" [class.active]="endpointPanel() === 'network'" [attr.aria-pressed]="endpointPanel() === 'network'" (click)="endpointPanel.set('network')">{{ i18n.t('Network simulation') }}</button>
           </div>
           @if (endpointPanel() === 'response') {
-            <label>{{ i18n.t('Response mode') }}<select formControlName="responseMode"><option value="static">{{ i18n.t('Static JSON') }}</option><option value="generated">{{ i18n.t('Generated JSON') }}</option></select></label>
+            <label>{{ i18n.t('Response mode') }}<select formControlName="responseMode"><option value="static">{{ i18n.t('Static JSON') }}</option><option value="generated">{{ i18n.t('Generated JSON') }}</option><option value="template">{{i18n.t('Request template')}}</option></select></label>
             @if (mockForm.controls.responseMode.value === 'generated') { <div class="generation-help"><p>{{ i18n.t('Use explicit generator objects in your JSON.') }}</p><code>{{ '{"$generate":"uuid"}' }}</code><small>{{ i18n.t('Also available: integer, boolean, name, email, timestamp, choice and repeat.') }}</small></div> }
+            @if(mockForm.controls.responseMode.value==='generated'){<mf-generator-builder (generated)="mockForm.controls.response.setValue($event)"></mf-generator-builder>}
+            @if(mockForm.controls.responseMode.value==='template'){<div class="generation-help"><p>{{i18n.t('Use explicit scalar request markers for params, query and body.')}}</p><code>{{'{"id":{"$request":"params.id"},"view":{"$request":"query.view"}}'}}</code></div>}
             <mf-json-editor [label]="i18n.t('Response JSON')" [value]="mockForm.controls.response.value" (valueChange)="mockForm.controls.response.setValue($event)"></mf-json-editor>
             <label>{{ i18n.t('Response headers (JSON object)') }}<textarea class="code-input" formControlName="headers" rows="3" spellcheck="false"></textarea></label>
           } @else if (endpointPanel() === 'rules') {
             <p class="muted small">{{ i18n.t('First matching rule wins; the default response is used otherwise.') }}</p>
             <label>{{ i18n.t('Rules (JSON array)') }}<textarea class="code-input" formControlName="rules" rows="10" spellcheck="false"></textarea></label>
             <small class="muted">{{ i18n.t('Example') }}: <code>{{ '[{"when":{"query":{"mode":"error"}},"statusCode":404,"response":{"error":true}}]' }}</code></small>
+          } @else if (endpointPanel() === 'sequence') {
+            <p class="muted small">{{i18n.t('Matching rules win; network failures do not advance the sequence. Empty array disables sequencing.')}}</p>
+            <label>{{i18n.t('Sequence behavior')}}<select formControlName="sequenceMode"><option value="hold">{{i18n.t('Hold last response')}}</option><option value="cycle">{{i18n.t('Cycle responses')}}</option></select></label>
+            <label>{{i18n.t('Sequence steps (JSON array)')}}<textarea class="code-input" formControlName="sequence" rows="10" spellcheck="false"></textarea></label>
+            <small class="muted"><code>{{ '[{"statusCode":202,"response":{"state":"pending"}},{"statusCode":200,"response":{"state":"ready"}}]' }}</code></small>
           } @else {
             <p class="muted small">{{ i18n.t('Fixed delay plus random jitter is capped at 5000 ms.') }}</p>
             <div class="form-grid"><label>{{ i18n.t('Jitter (ms)') }}<input type="number" min="0" max="5000" formControlName="jitterMs"></label><label>{{ i18n.t('Failure rate (%)') }}<input type="number" min="0" max="100" formControlName="failureRate"></label></div>

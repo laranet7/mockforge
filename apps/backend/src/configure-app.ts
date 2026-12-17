@@ -49,6 +49,6 @@ export function configureApp(app: NestExpressApplication): void {
   app.use((req: Request, _res: Response, next: NextFunction) => { captureMockJson(req); next(); });
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false } }));
   app.useGlobalFilters(new DatabaseExceptionFilter());
-  const config = new DocumentBuilder().setTitle('MockForge management API').setDescription('Create projects, environments, configurable HTTP mocks and persistent collections. Runtime: /mock/{projectSlug}/{environmentSlug}/<path>').setVersion('1.0.0-rc.1').build();
+  const config = new DocumentBuilder().setTitle('MockForge management API').setDescription('Create projects, environments, configurable HTTP mocks and persistent collections. Runtime: /mock/{projectSlug}/{environmentSlug}/<path>').setVersion('1.0.0-rc.2').build();
   SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, config));
 }

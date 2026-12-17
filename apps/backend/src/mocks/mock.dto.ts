@@ -3,7 +3,7 @@ import { Allow, IsBoolean, IsIn, IsInt, IsObject, IsString, Length, Matches, Max
 
 export const MOCK_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 export const MAX_DELAY_MS = 5000;
-const literalPath = /^\/(?:[A-Za-z0-9_~.-]+\/)*[A-Za-z0-9_~.-]+$/;
+const mockPath = /^\/(?:[A-Za-z0-9_~.:-]+\/)*[A-Za-z0-9_~.:-]+$/;
 
 export class CreateMockDto {
   @ApiProperty({ example: 'List products' })
@@ -15,7 +15,7 @@ export class CreateMockDto {
   method!: string;
 
   @ApiProperty({ example: '/api/products', maxLength: 256 })
-  @IsString() @Length(2, 256) @Matches(literalPath, { message: 'path must be a literal slash-separated HTTP path' })
+  @IsString() @Length(2, 256) @Matches(mockPath, { message: 'path must be slash-separated literals or named parameters' })
   path!: string;
 
   @ApiPropertyOptional({ default: 200, minimum: 200, maximum: 599 })
@@ -33,13 +33,20 @@ export class CreateMockDto {
   @IsBoolean()
   enabled?: boolean;
 
-  @ApiPropertyOptional({ enum: ['static','generated'], default: 'static' })
-  @ValidateIf((_, value: unknown) => value !== undefined) @IsIn(['static','generated'])
+  @ApiPropertyOptional({ enum: ['static','generated','template'], default: 'static' })
+  @ValidateIf((_, value: unknown) => value !== undefined) @IsIn(['static','generated','template'])
   responseMode?: string;
 
   @ApiPropertyOptional({ type: 'array', items: { type: 'object' }, description: 'Ordered request-match variants' })
   @Allow()
   rules?: unknown;
+
+  @ApiPropertyOptional({ type: 'array', items: {type:'object'}, description:'Ordered response steps' })
+  @Allow() sequence?: unknown;
+
+  @ApiPropertyOptional({ enum: ['hold','cycle'], default:'hold' })
+  @ValidateIf((_, value: unknown) => value !== undefined) @IsIn(['hold','cycle'])
+  sequenceMode?: string;
 
   @ApiPropertyOptional({ default: 0 })
   @ValidateIf((_, value: unknown) => value !== undefined) @IsInt() @Min(0) @Max(MAX_DELAY_MS)
