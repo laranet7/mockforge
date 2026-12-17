@@ -1,8 +1,19 @@
 # MockForge
 
-A self-hosted HTTP API mocking tool for developers and testers. Phase 3 (0.3.0) adds optional administrator login, environment-scoped API keys, request matching, network simulation and generated JSON to the Angular/NestJS/SQLite mock server. Packaging and production readiness remain later-phase work.
+A self-hosted HTTP API mocking tool for developers and testers. Phase 3 (0.3.0) adds optional administrator login, environment-scoped API keys, request matching, network simulation and generated JSON to the Angular/NestJS/SQLite mock server. Phase 3A adds local Docker Compose testing; production readiness remains later-phase work.
 
-## Quick start
+## Quick start with Docker
+
+Install Docker Desktop or Docker Engine with Compose V2, using Linux containers. From the repository root:
+
+```sh
+docker compose up -d --build
+docker compose ps
+```
+
+Open <http://127.0.0.1:4200>. Swagger is at <http://127.0.0.1:4200/docs>, and direct backend/runtime traffic uses port 3000. Both ports are published only on localhost. Migrations run automatically; SQLite is stored in a named volume and is independent from any native database. Normal `docker compose down` preserves data. See [local Docker setup and manual acceptance](docs/docker-local.md) for optional login, updates and warnings.
+
+## Native quick start
 
 Requirements: Node.js 24 and pnpm 11.25.0. No database server is needed.
 
@@ -22,12 +33,12 @@ pnpm dev:frontend
 
 - Angular admin: <http://127.0.0.1:4200>
 - Health: <http://127.0.0.1:3000/health>
-- Interactive management API (Swagger): <http://127.0.0.1:3000/docs>
+- Interactive management API (Swagger): <http://127.0.0.1:4200/docs> (or backend port 3000)
 - OpenAPI JSON: <http://127.0.0.1:3000/docs-json>
 
 Optional configuration: copy `apps/backend/.env.example` to `apps/backend/.env`. Use `PORT` to override the default port, `DATABASE_URL` for the SQLite file, and `CORS_ORIGINS` for a comma-separated list of allowed browser origins. The default database is `apps/backend/prisma/mockforge.db` (relative SQLite paths resolve from the Prisma schema directory). Migrate before starting the application; `/health` only reports process liveness. Back up the SQLite file with the process stopped before moving it. The database and `.env` files are gitignored.
 
-The service remains local-only. Administration is open by default; see optional admin login below. The listener binds to `127.0.0.1`. Use Angular, Swagger or HTTP clients to manage endpoints. Angular proxies API and mock traffic to the default backend port 3000; if you change the backend port, update the proxy target and displayed/documented runtime base accordingly. Do not publish or tunnel this development service, even when login is enabled. For a separate frontend origin, set e.g. `CORS_ORIGINS=http://localhost:4200` and restart.
+The service remains local-only. Administration is open by default; see optional admin login below. The native listener binds to `127.0.0.1`; Compose explicitly binds inside the container and publishes only to host loopback. Use Angular, Swagger or HTTP clients to manage endpoints. Angular proxies API, mock and Swagger traffic to the default backend port 3000; if you change the backend port, update the proxy target and displayed/documented runtime base accordingly. Do not publish or tunnel this development service, even when login is enabled. For a separate frontend origin, set e.g. `CORS_ORIGINS=http://localhost:4200` and restart.
 
 ## First mock
 
