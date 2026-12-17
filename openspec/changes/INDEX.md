@@ -33,3 +33,5 @@ Phase 1 PR #1, Phase 2 PR #2 and Phase 3 PR #3 were merged into develop with mai
 | [00027](00027-postman-import/proposal.md) | 2026-12-17 | Postman collection import | Implemented; local validation passed; Docker acceptance and archival pending |
 | [00028](00028-upstream-proxy/proposal.md) | 2026-12-17 | Selective upstream fallback | Implemented; local validation passed; Docker acceptance and archival pending |
 | [00029](00029-simulated-webhooks/proposal.md) | 2026-12-17 | Simulated webhook delivery | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00030](00030-traffic-dashboard/proposal.md) | 2026-12-17 | Traffic dashboard | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00031](00031-command-line/proposal.md) | 2026-12-17 | Command-line automation | Implemented; local validation passed; Docker acceptance and archival pending |

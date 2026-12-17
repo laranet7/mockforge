@@ -14,6 +14,7 @@
       <a [routerLink]="['/workspace', p.id, e.id, 'inspector']" [class.active]="section() === 'inspector'" [attr.aria-current]="section() === 'inspector' ? 'page' : null">{{ i18n.t('Request inspector') }}</a>
       <a [routerLink]="['/workspace', p.id, e.id, 'auth']" [class.active]="section() === 'auth'" [attr.aria-current]="section() === 'auth' ? 'page' : null">{{ i18n.t('Mock authentication') }}</a>
       <a [routerLink]="['/workspace', p.id, e.id, 'outbound']" [class.active]="section() === 'outbound'" [attr.aria-current]="section() === 'outbound' ? 'page' : null">{{ i18n.t('Outbound API tools') }}</a>
+      <a [routerLink]="['/workspace', p.id, e.id, 'dashboard']" [class.active]="section() === 'dashboard'" [attr.aria-current]="section() === 'dashboard' ? 'page' : null">{{ i18n.t('Traffic dashboard') }}</a>
     </nav>
     @if (section() === 'endpoints') {
       <section class="panel endpoint-panel">
@@ -31,6 +32,8 @@
           </tbody></table></div>
         }
       </section>
+    } @else if (section() === 'dashboard') {
+      <mf-traffic-dashboard [path]="path()"></mf-traffic-dashboard>
     } @else if (section() === 'inspector') {
       <mf-inspector [path]="path()"></mf-inspector>
     } @else if (section() === 'auth') {

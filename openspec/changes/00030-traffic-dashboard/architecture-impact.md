@@ -1,0 +1,2 @@
+# Architecture impact
+Keep administration guarded and isolated from mock runtime. Use only in-memory metadata aggregates; persist the opt-in flag via additive migration. Do not store concrete runtime paths, credentials, bodies, headers or query values. Keep memory bounded, erase on disable or clear. Only completed requests reaching a known environment are counted; restart loses data. No global cross-project telemetry or external analytics.

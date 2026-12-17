@@ -1,6 +1,6 @@
 # MockForge
 
-A self-hosted HTTP API mocking tool for developers and testers. Version 1.0.0-rc.2 adds parameterized paths, request templates, visual generation with JSON Schema, persistent response sequences, Postman collection import, opt-in upstream fallback and simulated webhooks to the Angular/NestJS/SQLite local mock server. It remains local-only; see the [release candidate verification](docs/phase-5-verification.md) and [changelog](CHANGELOG.md).
+A self-hosted HTTP API mocking tool for developers and testers. Version 1.0.0-rc.3 adds a traffic dashboard and dependency-free Node.js CLI to the Angular/NestJS/SQLite mock server. It remains local-only; see the [release candidate verification](docs/phase-6-verification.md) and [changelog](CHANGELOG.md).
 
 ## Quick start with Docker
 
@@ -157,6 +157,25 @@ In **Projects → Import and export**, download a versioned JSON bundle, optiona
 - **Outbound API tools** allows narrowly scoped fallback and manual webhook sends to exact origins approved in MOCKFORGE_OUTBOUND_ORIGINS. Empty disables egress. A runtime API key is required for the proxy; choose methods and prefixes explicitly. Never use production or untrusted origins. The mock engine and collections take priority. Outbound credentials/cookies are not forwarded; redirects are blocked.
 
 See the [bilingual guide](docs/user-guide/en.md) for examples, [Spanish guide](docs/user-guide/es.md) and [Docker acceptance](docs/phase-5-verification.md).
+
+## Phase 6: dashboard and CLI
+
+Open an environment → **Traffic dashboard**. Enable metrics, send runtime requests and refresh. Review totals, status, latency, method and route counts over the selected time range. Metrics are independent of the inspector and aggregate in memory (up to 24 hours, 20 recent environments); no concrete paths or message contents are collected. Restart and clear erase metrics, not SQLite mock definitions.
+
+Run the CLI on the host using Node.js 24 (the backend may run in Docker):
+
+```sh
+node scripts/mockforge.mjs --help
+node scripts/mockforge.mjs projects list
+node scripts/mockforge.mjs environments list demo-store
+node scripts/mockforge.mjs test GET /api/products --project demo-store --environment dev --expect-status 200 --status-only
+node scripts/mockforge.mjs metrics demo-store dev --range 6h
+```
+
+With Docker Compose, the CLI is also available without Node on your host: `docker compose exec -T backend node /app/scripts/mockforge.mjs projects list`. Import/export paths refer to the container when using that command.
+
+Use your actual namespace slugs and the appropriate process-only admin or runtime credentials. Export/import supports existing portable formats; reset requires explicit confirmation and atomically restores collection seeds and sequence cursors. See the [CLI chapter](docs/user-guide/en.md#command-line) and [Spanish guide](docs/user-guide/es.md) for commands, limits and CI usage. The CLI does not expose MockForge to remote hosts.
+
 
 ## Development and verification
 

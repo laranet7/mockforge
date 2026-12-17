@@ -9,6 +9,7 @@ import { generate, matchRule, networkOutcome } from './response-controls';
 import { hasNoBody } from './mock-definition';
 import { MocksService } from './mocks.service';
 
+import { MetricsService } from '../phase-six/metrics';
 import { InspectorService } from '../phase-four/inspector';
 import { MockAuthenticationService } from '../phase-four/mock-auth';
 import { PublicRoute } from '../auth/admin-auth';
@@ -18,7 +19,7 @@ import { RuntimeAccessService } from '../runtime-access/runtime-access';
 @ApiExcludeController()
 @Controller('mock')
 export class MockRuntimeController {
-  constructor(private readonly mocks: MocksService, private readonly collections: CollectionsService, private readonly access: RuntimeAccessService, private readonly inspector: InspectorService, private readonly auth: MockAuthenticationService, private readonly outbound:OutboundService) {}
+  constructor(private readonly mocks: MocksService, private readonly collections: CollectionsService, private readonly access: RuntimeAccessService, private readonly inspector: InspectorService, private readonly auth: MockAuthenticationService, private readonly outbound:OutboundService, private readonly metrics:MetricsService) {}
 
   @All(':projectSlug/:environmentSlug/*path')
   async dispatch(@Param('projectSlug') projectSlug: string, @Param('environmentSlug') environmentSlug: string,
@@ -26,11 +27,12 @@ export class MockRuntimeController {
     // Match the literal raw path; active static definitions have exact-method precedence.
     const path = '/' + req.path.split('/').slice(4).join('/');
     const env = await this.access.resolve(projectSlug, environmentSlug);
-    if (env) this.inspector.capture(env, req, res, path);
+    if (env) { this.inspector.capture(env, req, res, path); this.metrics.capture(env, req, res); }
     await this.access.authorize(env, req.get('x-mock-api-key'));
     if (env && await this.auth.dispatch(env, req, res, path)) return;
     const endpoint = await this.mocks.tryResolve(projectSlug, environmentSlug, req.method, path);
     if (endpoint) {
+      res.locals['metricRoute'] = endpoint.method + ' ' + endpoint.path;
       res.locals['mockVariant'] = endpoint.path.includes(':')?'parameterized':'static';
       const network = networkOutcome(endpoint.delayMs, endpoint.jitterMs, endpoint.failureRate, endpoint.failureStatus);
       if (network.delay > 0) await setTimeout(network.delay);
@@ -50,6 +52,7 @@ export class MockRuntimeController {
     const scope = await this.collections.match(projectSlug, environmentSlug, path);
     if (!scope) { if(env&&await this.outbound.proxy(env,req,res,path))return; throw new NotFoundException('Mock endpoint not found'); }
     res.locals['mockVariant'] = 'collection';
+    res.locals['metricRoute'] = 'Collection ' + scope.basePath;
     const { projectId: p, environmentId: e, collectionId: c, key } = scope;
     if (['POST','PUT','PATCH'].includes(req.method) && !req.is('application/json')) {
       throw new UnsupportedMediaTypeException('Use application/json for record mutations');

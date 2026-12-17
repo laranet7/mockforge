@@ -1,7 +1,7 @@
 {
   "name": "@mockforge/frontend",
   "private": true,
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "scripts": {
     "dev": "ng serve --host 127.0.0.1 --port 4200",
     "build": "ng build",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.3 (2026-12-17)
+
+- Opt-in metadata-only traffic dashboard with time ranges, counts, latency, status/method distributions and route rankings.
+- Dependency-free local Node CLI for project/environment lists, native/Postman/OpenAPI imports, exports, HTTP assertions, metrics and confirmed atomic reset.
+- Additive SQLite migration; bilingual documentation and test coverage.
+- Stable release and Docker acceptance remain pending.
+
 ## 1.0.0-rc.2 (2026-12-17)
 
 - Named route parameters and safe request-based template JSON.

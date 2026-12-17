@@ -29,6 +29,7 @@ model Environment {
   requireApiKey Boolean @default(false)
   apiKeys MockApiKey[]
   inspectorEnabled Boolean @default(false)
+  metricsEnabled Boolean @default(false)
   inspectorBodies Boolean @default(false)
   mockAuthEnabled Boolean @default(false)
   mockAuthPolicies String @default("[]")

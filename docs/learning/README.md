@@ -124,3 +124,10 @@ Revisión: comparte tus resultados antes de archivar los cambios.
 - **00029 — Webhooks.** Configura un evento sintético y envíalo a tu receptor autorizado. Compara estado, latencia y cuerpo recibido. ¿Por qué limitar tiempo y concurrencia?
 
 Verificación: pnpm typecheck && pnpm test && pnpm docs:check. Revisa los resultados con el mantenedor antes de cerrar o archivar. Usa solo datos sintéticos.
+
+## Fase 6 · Métricas y automatización
+
+- **00030 — Dashboard.** Estudia el ciclo de vida de Express y los servicios singleton en NestJS. El evento finish permite conocer el estado y la duración reales; agrupar en ventanas limita memoria. Ejercicio: activa métricas, configura una ruta /users/:id, haz tres solicitudes distintas y una que falle. Comprueba los totales y que solo exista una ruta parametrizada en el ranking. ¿Por qué se evita almacenar las rutas concretas? ¿Qué ocurre al limpiar mientras una solicitud demora?
+- **00031 — CLI.** Estudia fetch de Node, parseArgs, streams, códigos de salida, cookies de sesión y transacciones Prisma. Ejercicio: exporta una demo, importa una copia, modifica una colección y restaura solo esa copia mediante la CLI. Comprueba cómo cambia el código de salida cuando esperas 404 y recibes 200. ¿Por qué la cookie administrativa nunca viaja a /mock? ¿Qué garantiza el reset transaccional ante un fallo a mitad de camino?
+
+Verificación: pnpm test:cli, pnpm test, pnpm typecheck y pnpm docs:check. Comparte tu solución y razonamiento antes de archivar; utiliza exclusivamente datos sintéticos.

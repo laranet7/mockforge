@@ -9,13 +9,14 @@ import { RuntimeSettingsComponent } from './runtime-settings.component';
 import { ModalComponent } from './modal.component';
 
 import { GeneratorBuilderComponent, OutboundToolsComponent } from './phase-five.component';
+import { TrafficDashboardComponent } from './traffic-dashboard.component';
 import { InspectorComponent, MockAuthComponent } from './phase-four.component';
 
-type Section = 'endpoints' | 'collections' | 'access' | 'inspector' | 'auth' | 'outbound';
+type Section = 'endpoints' | 'collections' | 'access' | 'inspector' | 'auth' | 'outbound' | 'dashboard';
 type EditModal = { kind: 'endpoint'; item?: Endpoint } | { kind: 'collection'; item?: Collection } | { kind: 'record'; item?: JsonRecord };
 interface Confirm { title: string; description: string; label: string; action: () => Promise<unknown>; reset?: boolean }
 
-@Component({ selector: 'mf-workspace', standalone: true, imports: [RouterLink, ReactiveFormsModule, JsonEditorComponent, ModalComponent, RuntimeSettingsComponent, InspectorComponent, MockAuthComponent, GeneratorBuilderComponent, OutboundToolsComponent], templateUrl: './workspace.component.html' })
+@Component({ selector: 'mf-workspace', standalone: true, imports: [RouterLink, ReactiveFormsModule, JsonEditorComponent, ModalComponent, RuntimeSettingsComponent, InspectorComponent, MockAuthComponent, GeneratorBuilderComponent, OutboundToolsComponent, TrafficDashboardComponent], templateUrl: './workspace.component.html' })
 export class WorkspaceComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly api = inject(ApiService);
@@ -74,7 +75,7 @@ export class WorkspaceComponent implements OnInit {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const p = params.get('projectId') ?? '', e = params.get('environmentId') ?? '';
       const section = params.get('section');
-      this.section.set(section === 'collections' || section === 'access' || section === 'inspector' || section === 'auth' || section === 'outbound' ? section : 'endpoints');
+      this.section.set(section === 'collections' || section === 'access' || section === 'inspector' || section === 'auth' || section === 'outbound' || section === 'dashboard' ? section : 'endpoints');
       const changed = this.ids.projectId !== p || this.ids.environmentId !== e;
       this.ids = { projectId: p, environmentId: e };
       if (changed) { this.selectedId.set(null); this.closeAll(); ++this.recordsToken; this.project.set(null); this.environment.set(null); this.endpoints.set([]); this.collections.set([]); }
