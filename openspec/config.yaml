@@ -1,0 +1,23 @@
+schema: mockforge-v1
+context: |
+  MockForge is a public, self-hosted HTTP mocking tool. Use synthetic data only.
+  Planned modular monolith: Node.js LTS, strict TypeScript, NestJS, Angular, PostgreSQL 18,
+  Prisma, pnpm and Docker Compose. Defer Redis and BullMQ until justified.
+  Separate management operations from mock traffic. Planned modes: static JSON, safe
+  generated data and resettable CRUD datasets. These are goals, not shipped features.
+  English code, specs, commits and public docs. Spanish exercises in docs/learning.
+rules:
+  proposal:
+    - "Declare scope, exclusions, capabilities and Localization Required: Yes/No."
+  specs:
+    - "Include at least one observable scenario per requirement and cover relevant failures."
+  security:
+    - "Security Required: Yes. Review untrusted templates, logs, isolation and limits as applicable."
+  database:
+    - "Declare DBA Required: Yes/No with rationale."
+  devops:
+    - "Declare DevOps Required: Yes/No with rationale."
+  specialists:
+    - "Justify each role. Code Quality Required: Yes for code changes."
+  tasks:
+    - "Use role labels and keep unverified tasks open."
