@@ -13,6 +13,16 @@ docker compose ps
 
 Open <http://127.0.0.1:4200>. Swagger is at <http://127.0.0.1:4200/docs>, and direct backend/runtime traffic uses port 3000. Both ports are published only on localhost. Migrations run automatically; SQLite is stored in a named volume and is independent from any native database. Normal `docker compose down` preserves data. See [local Docker setup and manual acceptance](docs/docker-local.md) for optional login, updates and warnings.
 
+## User guide (EN / ES)
+
+Open **Documentation** in the application (http://127.0.0.1:4200/guide). The guide offers chapter search, copyable examples and an explicit **Create demo project** action that creates a new isolated synthetic project with four static endpoints and a persistent product collection. Its example commands use that project's actual URL until page reload. Existing projects are never modified by creating a demo.
+
+- [English user guide](docs/user-guide/en.md)
+- [Guía de usuario en español](docs/user-guide/es.md)
+- [Technical API reference](http://127.0.0.1:4200/docs)
+
+The in-app guide and Markdown guides have a single typed bilingual content source. After editing it, run `pnpm docs:generate`; `pnpm docs:check` checks translation completeness, JSON snippets and generated file parity. Contributor docs remain in English.
+
 ## Native quick start
 
 Requirements: Node.js 24 and pnpm 11.25.0. No database server is needed.
@@ -150,6 +160,7 @@ To also run the browser suite with login enabled, set the synthetic test-only en
 
 Backend and browser tests use isolated temporary SQLite files and never reset the local database. The browser suite starts dedicated test servers on ports 32100/32101. The development server recompiles on file changes. `pnpm build` compiles the service; `pnpm start:backend` starts compiled output.
 
+- [Phase 3B user-guide verification and manual acceptance](docs/phase-3b-verification.md)
 - [Phase 3 manual test plan](docs/phase-3-testing.md)
 - [Phase 3 verification record](docs/phase-3-verification.md)
 - [Phase 2 manual test plan](docs/phase-2-testing.md)

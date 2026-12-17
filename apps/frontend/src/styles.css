@@ -22,3 +22,6 @@ dialog{border:1px solid #d4e1e3;border-radius:12px;width:min(480px,calc(100vw - 
 .endpoint-tabs button.active{background:#eaf6f3;color:var(--teal-dark);border-color:#c5e9df}
 .json-editor,.monaco-host{position:relative}
 @media(max-width:600px){.topbar{height:auto;min-height:48px;padding-block:8px}.topbar-title .muted,.topbar-title .breadcrumb-sep{display:none}.topbar-title{flex:none}.topbar-actions{min-width:0}}
+
+/* Keep all navigation items visible without horizontal page overflow on small screens. */
+@media(max-width:600px){.sidebar{flex-wrap:wrap}.sidebar nav{flex:1 1 100%;flex-wrap:wrap}.sidebar .nav-item{flex:1;justify-content:center;text-align:center;white-space:normal}}

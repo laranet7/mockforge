@@ -81,3 +81,13 @@ Revisa `estimate`, `validateResponse` y `generate`. Cada operador está permitid
 Revisa `Dockerfile`, `compose.yaml` y `docker/nginx.conf`. Docker construye el backend NestJS y el frontend Angular usando las versiones fijadas del workspace. Nginx sirve los archivos compilados y actúa como proxy inverso. Compose conecta los dos servicios y administra un volumen SQLite separado de los archivos de tu repositorio.
 
 **Ejercicio:** ejecuta `docker compose up -d --build`, crea un mock y comprueba la respuesta. Ejecuta `docker compose down` (sin -v) y vuelve a levantarlo. ¿Por qué se conserva el mock aunque el contenedor haya desaparecido? ¿Qué diferencia hay entre el puerto interno 8080 de Nginx y el puerto 4200 del host? ¿Por qué el backend escucha en 0.0.0.0 dentro del contenedor, pero los puertos publicados se restringen a 127.0.0.1? Comprueba los servicios con `docker compose ps` y repasa el [manual](../docker-local.md).
+
+## Fase 3B · Documentación y proyecto de ejemplo (00015)
+
+Explora `guide-content.ts` y el componente Angular de la guía: una fuente tipada con pares EN/ES permite cambiar el idioma manteniendo el mismo contrato HTTP y generar los manuales Markdown sin duplicar contenido. La demo usa un controlador NestJS protegido y una transacción Prisma: todas las inserciones se confirman juntas o ninguna se conserva.
+
+**Ejercicio.** Añade un capítulo bilingüe sobre el ciclo de una solicitud mock. Incluye un ejemplo JSON válido sin modificar el contrato, genera la documentación y comprueba la paridad. Explica por qué no se debe ejecutar HTML o JavaScript introducido por el usuario.
+
+**Verificación:** `pnpm docs:generate && pnpm docs:check && pnpm typecheck && pnpm test`.
+
+**Pregunta de revisión:** ¿qué ocurriría si la creación del proyecto y de sus hijos se hiciera en peticiones independientes y la tercera fallara? ¿Cómo evita una transacción que quede una demo parcial?

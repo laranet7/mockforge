@@ -1,0 +1,82 @@
+<section class="page-heading">
+  <div>
+    <h1>{{ i18n.t('Documentation') }}</h1>
+    <p class="page-description">{{ label('Learn to build and consume mock APIs with practical examples.', 'Aprende a crear y consumir APIs mock con ejemplos prácticos.') }}</p>
+  </div>
+  <a class="secondary" href="/docs" target="_blank" rel="noopener noreferrer">{{ i18n.t('API documentation') }} ↗</a>
+</section>
+<section class="panel guide-demo">
+  <div>
+    <h2>{{ label('Try a working example', 'Prueba un ejemplo funcional') }}</h2>
+    <p>{{ label('Create a new isolated project with synthetic country, product, customer and error-scenario examples. Existing projects will not change.', 'Crea un nuevo proyecto aislado con ejemplos sintéticos de países, productos, clientes y escenarios de error. Los proyectos existentes no cambiarán.') }}</p>
+  </div>
+  <button class="primary" type="button" (click)="demoState.create()" [disabled]="demoState.busy()">
+    {{ demoState.busy() ? label('Creating…', 'Creando…') : label('Create demo project', 'Crear proyecto de ejemplo') }}
+  </button>
+  @if (demoState.error()) {
+    <div class="alert demo-status" role="alert">{{ label('Could not create the demo. Check the connection and retry.', 'No se pudo crear la demo. Comprueba la conexión y reintenta.') }}
+      <p>{{ i18n.t(demoState.error()) }}</p>
+    </div>
+  }
+  @if (demoState.demo(); as demo) {
+    <div class="demo-status" role="status">
+      <strong>{{ label('Demo project created', 'Proyecto de ejemplo creado') }}: {{ demo.project.name }}</strong>
+      <code data-testid="demo-base">{{ base() }}</code>
+      <p>{{ label('Commands in the guide now use this project until the page is reloaded.', 'Los comandos de la guía usan este proyecto hasta que recargues la página.') }}</p>
+      <div class="demo-actions">
+        <button class="secondary" type="button" (click)="copy(base(), -1)">{{ copied() === -1 ? i18n.t('Copied') : i18n.t('Copy URL') }}</button>
+        <a class="secondary" [routerLink]="['/workspace', demo.project.id, demo.environment.id, 'endpoints']">{{ label('Open demo workspace', 'Abrir espacio de trabajo de ejemplo') }} ›</a>
+      </div>
+      @if (copyFailed() === -1) { <p role="alert">{{ label('Copy failed; select the URL manually.', 'No se pudo copiar; selecciona la URL manualmente.') }}</p> }
+    </div>
+  }
+</section>
+<div class="guide-layout">
+  <nav class="panel guide-nav" [attr.aria-label]="label('Guide chapters','Capítulos de la guía')">
+    <label class="guide-search">
+      {{ label('Search documentation', 'Buscar en la documentación') }}
+      <input type="search" [value]="search()" (input)="search.set($any($event.target).value)" [placeholder]="label('Search chapters, content or code…','Buscar capítulos, contenido o código…')">
+    </label>
+    <div class="guide-chapters">
+      @for (item of filtered(); track item.id) {
+        <a [routerLink]="['/guide', item.id]" routerLinkActive="selected" [routerLinkActiveOptions]="{exact:true}" ariaCurrentWhenActive="page" (click)="selectChapter(item)">
+          <strong>{{ tr(item.title) }}</strong>
+          <small>{{ tr(item.summary) }}</small>
+        </a>
+      } @empty {
+        <p class="guide-no-results" role="status">{{ label('No matching chapters. Try another search.', 'No hay capítulos coincidentes. Prueba otra búsqueda.') }}</p>
+      }
+    </div>
+  </nav>
+  <article class="panel guide-article" aria-labelledby="guide-heading">
+    <header>
+      <h2 id="guide-heading">{{ tr(chapter().title) }}</h2>
+      <p>{{ tr(chapter().summary) }}</p>
+    </header>
+    @for (block of chapter().blocks; track $index; let index = $index) {
+      @switch (block.kind) {
+        @case ('text') { <p>{{ tr(block.text) }}</p> }
+        @case ('note') { <aside class="guide-note"><strong>{{ label('Keep in mind', 'Ten en cuenta') }}</strong><p>{{ tr(block.text) }}</p></aside> }
+        @case ('steps') {
+          <ol class="guide-steps">
+            @for (item of block.items; track $index) { <li>{{ tr(item) }}</li> }
+          </ol>
+        }
+        @case ('code') {
+          <section class="guide-example">
+            <div class="guide-code-heading"><div><strong>{{ tr(block.label) }}</strong><small>{{ block.language }}</small></div>
+              <button class="secondary" type="button" (click)="copy(block.code, index)" [attr.aria-label]="label('Copy example: ', 'Copiar ejemplo: ') + tr(block.label)">{{ copied() === index ? i18n.t('Copied') : label('Copy', 'Copiar') }}</button>
+            </div>
+            <pre tabindex="0"><code>{{ snippet(block.code) }}</code></pre>
+            @if (copyFailed() === index) { <p class="guide-copy-feedback" role="alert">{{ label('Could not copy. Select the code manually.', 'No se pudo copiar. Selecciona el código manualmente.') }}</p> }
+            @if (copied() === index) { <span class="sr-only" role="status">{{ label('Example copied', 'Ejemplo copiado') }}</span> }
+          </section>
+        }
+      }
+    }
+    <footer class="guide-footer">
+      @if (previous(); as prev) { <a class="secondary" [routerLink]="['/guide', prev.id]" (click)="selectChapter(prev)">‹ {{ tr(prev.title) }}</a> }
+      @if (next(); as following) { <a class="secondary guide-next" [routerLink]="['/guide', following.id]" (click)="selectChapter(following)">{{ tr(following.title) }} ›</a> }
+    </footer>
+  </article>
+</div>
