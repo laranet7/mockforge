@@ -78,7 +78,7 @@ export class PortabilityService {
         if(env.endpoints.length)await tx.mockEndpoint.createMany({data:env.endpoints.map(d=>({...d,environmentId:e.id}))});
         for(const {rows,...config} of env.collections){const c=await tx.collection.create({data:{...config,environmentId:e.id}});if(rows.length)await tx.mockRecord.createMany({data:rows.map(({recordKey,dataJson})=>({collectionId:c.id,recordKey,dataJson}))});}
       }
-      return {project:created,warnings:['Runtime keys, mock authentication users/settings and inspector history are not imported. Configure access before use.','Outbound destinations and sequence progress are not imported.']};
+      return {project:created,warnings:['Runtime keys, mock authentication users/settings, inspector history and traffic metrics are not imported. Configure access before use.','Outbound destinations and sequence progress are not imported.']};
     },{timeout:15000});
   }
   async openapi(input:unknown){

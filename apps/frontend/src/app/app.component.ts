@@ -15,7 +15,7 @@ import { I18nService } from './i18n.service';
       @if (auth.status()?.authenticated) { <nav><a class="nav-item" routerLink="/projects" routerLinkActive="active"><span class="nav-symbol" aria-hidden="true">▦</span>{{ i18n.t('Projects') }}</a>
       <a class="nav-item" routerLink="/guide" routerLinkActive="active"><span class="nav-symbol" aria-hidden="true">▤</span>{{ i18n.t('Documentation') }}</a>
       <a class="nav-item" href="/docs" target="_blank" rel="noopener noreferrer"><span class="nav-symbol" aria-hidden="true">↗</span>{{ i18n.t('API documentation') }}</a></nav> }
-      <div class="sidebar-foot"><div class="local-mark"><span class="connection-dot"></span>{{ i18n.t('Local workspace') }}</div><span>{{ i18n.t(auth.status()?.enabled ? 'Admin login · localhost only' : 'No login · localhost only') }}</span><small>v1.0.0-rc.2</small></div>
+      <div class="sidebar-foot"><div class="local-mark"><span class="connection-dot"></span>{{ i18n.t('Local workspace') }}</div><span>{{ i18n.t(auth.status()?.enabled ? 'Admin login · localhost only' : 'No login · localhost only') }}</span><small>v1.0.0-rc.3</small></div>
     </aside>
     <div class="main-shell"><header class="topbar"><div class="topbar-title"><span class="muted">{{ i18n.t('Workspace') }}</span><span class="breadcrumb-sep">/</span><strong>MockForge</strong></div>
       <div class="topbar-actions"><button class="connection" type="button" (click)="check()" [attr.aria-label]="i18n.t('Retry')"><span class="connection-dot" [class.offline]="health() === 'Disconnected'"></span>{{ i18n.t(health()) }}</button>

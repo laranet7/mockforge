@@ -43,6 +43,17 @@ SQLite is stored in the Compose named volume `mockforge_data` at `/data/mockforg
 
 **Do not use** `docker compose down -v` unless you intentionally want to permanently remove the Docker SQLite database. To inspect the stack, use `docker compose ps`; to view logs, use `docker compose logs -f`.
 
+## Command-line automation
+
+The backend image contains the CLI. For example, list projects without a host Node.js installation:
+
+```sh
+docker compose exec -T backend node /app/scripts/mockforge.mjs projects list
+docker compose exec -T backend node /app/scripts/mockforge.mjs --help
+```
+
+The container CLI uses its backend loopback address and inherits Compose administrator variables, but runtime keys/token must still be supplied separately when required. Import/export file paths are inside the container; use the host CLI with Node.js 24 for convenient access to local JSON files. See the bilingual user guide for examples and the explicit reset confirmation.
+
 ## Manual acceptance
 
 1. Run `docker compose config --quiet` to validate interpolated configuration without printing credentials.
@@ -81,3 +92,10 @@ Manually validate the restored data and readiness. To return to the original sta
 ## Optional Phase 5 outbound destinations
 
 No destinations are enabled by default. For a synthetic API or webhook receiver you control, set an exact comma-separated HTTP(S) origin list in the root .env file, e.g. MOCKFORGE_OUTBOUND_ORIGINS=http://host.docker.internal:8085 for a host test service reachable from Docker Desktop. Do not allowlist production or untrusted origins. Then recreate the backend with docker compose up -d --force-recreate backend. Enable runtime API-key requirements before configuring any upstream fallback; webhooks are manually sent using the administrative interface. See the bilingual guide. Remove the allowlist and recreate the backend to disable all egress.
+
+### Phase 6 manual acceptance
+
+- In a migrated environment, enable Traffic dashboard metrics, send successful and failing requests, refresh and select different periods. Check another environment remains separate.
+- Run the container CLI project list and the host or container CLI smoke test with the correct slugs. Export/import a separate synthetic project and verify a deliberately unexpected status exits nonzero.
+- Modify a synthetic collection and advance a sequence; confirm reset of that environment, check initial records and first sequence response, and confirm another environment is unchanged. Never reset a real dataset.
+- Restart the backend: definitions and opt-in flags should remain, while metrics return to zero. Check the existing SQLite volume remains intact.

@@ -1,0 +1,3 @@
+# Security impact
+Security Required: Yes. Pre-implementation review: Use explicit slug scope, loopback HTTP(S) only, no redirects, bounded files/responses/timeouts, admin credentials via environment variables and process-only cookie. Runtime key/token never forwarded to management and admin cookie never forwarded to runtime. No publishing to npm or main. Reset requires --yes and is transactional; only records/cursors are reset.
+Post-implementation self-review and passed security-focused tests: [Phase 6 verification](../../../docs/phase-6-verification.md). Registry audit reported no known production vulnerabilities. Docker and independent penetration testing not performed.

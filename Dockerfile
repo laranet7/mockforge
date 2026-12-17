@@ -8,6 +8,7 @@ RUN apt-get update \
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/backend/package.json apps/backend/package.json
 COPY apps/frontend/package.json apps/frontend/package.json
+COPY scripts/mockforge.mjs scripts/mockforge.mjs
 RUN pnpm install --frozen-lockfile
 # Copy only the source and configuration needed to build (never local databases).
 COPY apps/backend/prisma/schema.prisma apps/backend/prisma/schema.prisma

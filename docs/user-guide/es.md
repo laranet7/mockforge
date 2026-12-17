@@ -23,6 +23,8 @@ La aplicación incluye esta misma guía en http://127.0.0.1:4200/guide. Dentro d
 - [Importar colecciones Postman](#postman-import)
 - [Proxy de respaldo selectivo](#upstream-proxy)
 - [Webhooks simulados](#simulated-webhooks)
+- [Panel de tráfico](#traffic-dashboard)
+- [Automatización por consola](#command-line)
 - [Integración con clientes](#integration)
 - [Instalación local y solución de problemas](#local-setup)
 
@@ -666,6 +668,95 @@ Envía manualmente un evento sintético a un receptor autorizado.
 ```
 
 > **Ten en cuenta:** El envío es una acción administrativa explícita. No se proporcionan disparadores automáticos, firmas ni reintentos persistentes. Se aplican la misma lista de permitidos, límite de cinco segundos, revisión de campos de credenciales y tope de concurrencia; solo se informa estado y duración. La configuración de webhooks y destinos de proxy queda excluida de las exportaciones.
+
+<a id="traffic-dashboard"></a>
+## Panel de tráfico
+
+Mide solicitudes mock e identifica las rutas más utilizadas.
+
+El panel mide solicitudes completadas que llegan a un ambiente conocido. Es independiente del inspector de solicitudes. Las métricas están desactivadas por defecto y la configuración se guarda en SQLite.
+
+1. Abre el proyecto y ambiente deseados (o la demo sintética), luego Panel de tráfico. Activa las métricas de tráfico.
+2. Envía varias solicitudes exitosas y fallidas, luego pulsa Actualizar. Cambia el período a la última hora, seis horas o 24 horas, o selecciona otro ambiente.
+3. Revisa totales, tasas de éxito y error (HTTP 2xx/3xx frente a 4xx/5xx), duración promedio en el servidor, gráfico de tráfico, distribución de métodos/estados y ranking de rutas.
+
+**Solicitud exitosa (colección demo)**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/products"
+```
+
+**Ruta inexistente (404)**
+
+```bash
+curl.exe -i "http://127.0.0.1:3000/mock/demo-store/dev/api/not-configured"
+```
+
+> **Ten en cuenta:** Las métricas usan intervalos de cinco minutos, hasta 24 horas incluyendo el intervalo actual parcial, para los 20 ambientes activos más recientes. Se cuentan por separado hasta 25 rutas configuradas por intervalo; el resto se agrupa. El gráfico usa intervalos de 5, 10 o 60 minutos. No se captura URL concreta, ID, cabeceras, cuerpo ni consulta. Reiniciar, limpiar, desactivar o desalojar elimina la memoria correspondiente; los datos mock de SQLite se mantienen. No se cuenta tráfico inválido rechazado antes del despacho ni solicitudes abortadas.
+
+<a id="command-line"></a>
+## Automatización por consola
+
+Usa la CLI de Node.js desde una terminal o runner CI aislado.
+
+Con MockForge ejecutándose en Docker o nativo, instala Node.js 24 en la máquina que ejecuta la CLI. Desde la raíz del repositorio clonado, ejecuta node scripts/mockforge.mjs (sin dependencias CLI) o pnpm mockforge. Apunta a http://127.0.0.1:3000 por defecto. Usa MOCKFORGE_URL para elegir otro origen local. No se siguen hosts remotos ni redirecciones.
+
+Si no tienes Node.js en el equipo, la imagen Docker del backend incluye la CLI. Ejecútala dentro del contenedor backend en ejecución; las variables administrativas de Compose se heredan. Las importaciones y exportaciones usan rutas del contenedor, no del equipo.
+
+**CLI dentro de Docker (sin Node.js local)**
+
+```sh
+docker compose exec -T backend node /app/scripts/mockforge.mjs projects list
+```
+
+**Descubrir comandos y ambientes**
+
+```sh
+node scripts/mockforge.mjs --help
+node scripts/mockforge.mjs projects list
+node scripts/mockforge.mjs environments list demo-store
+```
+
+Reemplaza demo-store/dev por los slugs reales de tu proyecto y ambiente (incluido el slug generado de la demo). Con login administrativo activo, define MOCKFORGE_ADMIN_USERNAME y MOCKFORGE_ADMIN_PASSWORD en el entorno del proceso; no pases secretos por argumentos ni los guardes en Git. Las llamadas mock usan MOCKFORGE_API_KEY y, para login sintético, MOCKFORGE_BEARER_TOKEN. La CLI no mezcla esas credenciales.
+
+**Exportar e importar una copia independiente**
+
+```sh
+node scripts/mockforge.mjs export demo-store --output project.json --records
+node scripts/mockforge.mjs import project.json --slug demo-copy
+```
+
+**Importar JSON de Postman u OpenAPI**
+
+```sh
+node scripts/mockforge.mjs import collection.json --format postman --slug postman-demo
+node scripts/mockforge.mjs import openapi.json --format openapi --slug openapi-demo
+```
+
+**Comprobar estado y consultar métricas**
+
+```sh
+node scripts/mockforge.mjs test GET /api/products --project demo-store --environment dev --expect-status 200
+node scripts/mockforge.mjs test GET /api/not-configured --project demo-store --environment dev --expect-status 404
+node scripts/mockforge.mjs metrics demo-store dev --range 6h
+```
+
+**Restaurar estado de prueba (borra registros actuales de colecciones)**
+
+```sh
+node scripts/mockforge.mjs reset demo-store dev --yes
+```
+
+> **Ten en cuenta:** El reinicio es atómico: restaura los datos iniciales de todas las colecciones y reinicia los cursores de secuencias solo del ambiente seleccionado. No modifica definiciones, usuarios, claves API ni métricas. Sin --yes no reinicia nada. Exportar no sobrescribe archivos existentes; importar crea un proyecto nuevo. Entradas de hasta 240 KiB y respuestas de hasta 1 MiB. Usa solo datos sintéticos.
+
+En una instancia CI desechable, después de que la aplicación esté lista y se importen los datos de prueba, ejecuta estos comandos. Código de salida 0 significa que la comprobación pasó; otro código hace fallar el paso. Usa --status-only para no imprimir cuerpos de respuesta (especialmente tokens de login sintético) en logs CI.
+
+**Paso CI de pruebas de humo**
+
+```sh
+node scripts/mockforge.mjs reset demo-store dev --yes
+node scripts/mockforge.mjs test GET /api/products --project demo-store --environment dev --expect-status 200 --status-only
+```
 
 <a id="integration"></a>
 ## Integración con clientes

@@ -1,0 +1,2 @@
+# Architecture impact
+Keep administration guarded and isolated from mock runtime. Use explicit slug scope, loopback HTTP(S) only, no redirects, bounded files/responses/timeouts, admin credentials via environment variables and process-only cookie. Runtime key/token never forwarded to management and admin cookie never forwarded to runtime. No publishing to npm or main. Reset requires --yes and is transactional; only records/cursors are reset.

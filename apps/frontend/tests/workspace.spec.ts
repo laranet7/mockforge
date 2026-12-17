@@ -283,3 +283,27 @@ test('phase five endpoint templates, visual generator, sequences and Postman imp
   await expect(page.getByRole('heading',{name:'UI Postman',exact:true})).toBeVisible();
   expect(await (await page.request.get('/mock/ui-postman/dev/items')).json()).toEqual([{id:1}]);
 });
+
+test('traffic dashboard enables isolated aggregate metrics, filters and clears in both languages', async ({page}) => {
+  await createWorkspace(page,'Traffic Demo');
+  await page.getByRole('link',{name:'Traffic dashboard'}).click();
+  await expect(page.getByText('Traffic metrics are disabled')).toBeVisible();
+  await page.getByRole('checkbox',{name:'Enable traffic metrics'}).check();
+  await expect(page.getByTestId('metric-total')).toHaveText('0');
+  const runtime=(await page.getByTestId('runtime-url').innerText()).replace('http://127.0.0.1:3000','');
+  await page.request.get(runtime+'/missing');
+  await page.request.get(runtime+'/missing-2');
+  await page.getByRole('button',{name:'Refresh',exact:true}).click();
+  await expect(page.getByTestId('metric-total')).toHaveText('2');
+  await expect(page.getByRole('row').filter({hasText:'[unmatched or rejected]'})).toContainText('2');
+  await page.getByLabel('Time range').selectOption('24h');
+  await expect(page.locator('.metric-slot')).toHaveCount(24);
+  await screenshot(page,'traffic-dashboard');
+  await page.getByLabel('Language').selectOption('es');
+  await expect(page.getByRole('heading',{name:'Panel de tráfico'})).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Limpiar métricas'}).click();
+  await expect(page.getByTestId('metric-total')).toHaveText('0');
+  await page.getByRole('checkbox',{name:'Activar métricas de tráfico'}).uncheck();
+  await expect(page.getByText('Las métricas de tráfico están desactivadas')).toBeVisible();
+});
