@@ -131,3 +131,11 @@ Verificación: pnpm typecheck && pnpm test && pnpm docs:check. Revisa los result
 - **00031 — CLI.** Estudia fetch de Node, parseArgs, streams, códigos de salida, cookies de sesión y transacciones Prisma. Ejercicio: exporta una demo, importa una copia, modifica una colección y restaura solo esa copia mediante la CLI. Comprueba cómo cambia el código de salida cuando esperas 404 y recibes 200. ¿Por qué la cookie administrativa nunca viaja a /mock? ¿Qué garantiza el reset transaccional ante un fallo a mitad de camino?
 
 Verificación: pnpm test:cli, pnpm test, pnpm typecheck y pnpm docs:check. Comparte tu solución y razonamiento antes de archivar; utiliza exclusivamente datos sintéticos.
+
+## Fase 7 · Presentación técnica (00032)
+
+Lee la [arquitectura](../architecture.md), sigue una solicitud GET desde Angular o un cliente hasta NestJS y Prisma, y compara los datos persistentes con las observaciones temporales. Identifica dónde se resuelve el ambiente y dónde se valida la clave de acceso.
+
+**Ejercicio:** presenta MockForge en tres minutos: problema, solución, arquitectura, una demostración real y limitaciones. Crea un ambiente sintético, prueba un GET exitoso y otro con error, y demuestra las métricas. Explica por qué unas pruebas automatizadas exitosas no equivalen a una aceptación manual ni a una garantía de seguridad.
+
+**Verificación:** reproduce las [capturas](../presentation.md) en una instancia aislada y revisa qué información se puede publicar.

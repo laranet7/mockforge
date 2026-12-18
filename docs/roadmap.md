@@ -11,7 +11,8 @@
 | 4 | 1.0.0-rc.1 | 00017–00022 | Request inspector, simulated authentication, import/export, OpenAPI, local readiness, release candidate |
 | 5 | 1.0.0-rc.2 | 00023–00029 | Dynamic paths, request templates, visual generation, sequences, Postman, selective proxy and simulated webhooks |
 | 6 | 1.0.0-rc.3 | 00030–00031 | Opt-in traffic dashboard, local CLI and atomic environment reset |
-| Release | 1.0.0 | 00001–00031 acceptance | Manual Docker acceptance, main PR/CI, stable version and archival |
+| 7 | 1.0.0-rc.3 (docs only) | 00032 | Public presentation, bilingual READMEs, architecture, policies, reproducible screenshots and release evidence |
+| Release | 1.0.0 (not published) | Human acceptance | Manual Docker acceptance, stable publication and archival |
 
 Phases 1–3 were merged into develop with maintainer authorization. Phase 3A provides local container packaging ahead of the remaining Phase 4 features. Manual acceptance and archival remain separate. Merge in dependency order. Run locally without external database servers; keep the management API independent of the fake API runtime. Model future collections as generic records, without a physical table per fake endpoint. Optional team login and mock authentication are different concerns. Defer PostgreSQL, Redis and background jobs until justified.
 
@@ -19,4 +20,4 @@ Phase 4 local checks passed. Docker acceptance, external deployment hardening, s
 
 Phase 5 local checks passed; Docker and human acceptance pending.
 
-Phase 6 local checks passed; stable release, Docker acceptance, main promotion and archival pending.
+Phase 6 local checks passed, and the maintainer-authorized PR #10 promoted 1.0.0-rc.3 to main with successful CI including Docker smoke and persistence. See [release evidence](release-candidate.md). Manual local Docker acceptance, stable publication and archival remain separate. Phase 7 is documentation-only; no new functional increments are planned.

@@ -1,5 +1,7 @@
 # Change index
 
+Functional changes 00001–00031 were subsequently promoted to main through PR #10 (1.0.0-rc.3), with successful CI including Docker smoke/persistence. Historical per-change states document previous integration; manual acceptance, stable release and archival remain separate. See [release candidate record](../../docs/release-candidate.md).
+
 Phase 1 PR #1, Phase 2 PR #2 and Phase 3 PR #3 were merged into develop with maintainer authorization. Phase 3A advances local Docker testing ahead of remaining Phase 4 features. Manual acceptance and archive remain separate follow-ups.
 
 | ID | Started (Santiago) | Scope | State |
@@ -35,3 +37,4 @@ Phase 1 PR #1, Phase 2 PR #2 and Phase 3 PR #3 were merged into develop with mai
 | [00029](00029-simulated-webhooks/proposal.md) | 2026-12-17 | Simulated webhook delivery | Implemented; local validation passed; Docker acceptance and archival pending |
 | [00030](00030-traffic-dashboard/proposal.md) | 2026-12-17 | Traffic dashboard | Implemented; local validation passed; Docker acceptance and archival pending |
 | [00031](00031-command-line/proposal.md) | 2026-12-17 | Command-line automation | Implemented; local validation passed; Docker acceptance and archival pending |
+| [00032](00032-public-presentation/proposal.md) | 2026-12-17 | Public documentation and presentation | Implemented and locally validated; license and integration decision pending |

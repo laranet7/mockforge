@@ -1,5 +1,11 @@
 # Changelog
 
+## Documentation update (1.0.0-rc.3, no version bump)
+
+- Public project overview, bilingual README, actual synthetic application screenshots, architecture diagrams, contribution and security policies, and code of conduct.
+- Release and roadmap records distinguish successful main CI from pending manual acceptance and stable publication.
+- Optional isolated documentation screenshot harness; no runtime, database, dependency or CI workflow changes.
+
 ## 1.0.0-rc.3 (2026-12-17)
 
 - Opt-in metadata-only traffic dashboard with time ranges, counts, latency, status/method distributions and route rankings.
