@@ -1,0 +1,2 @@
+# Design
+A concise, visually consistent README with original application branding, authentic screenshots and a feature/quick-start summary; retain the detailed prior usage reference. Add bilingual public landing, Mermaid diagrams, security and contribution policies, a code of conduct and reproducible capture instructions. Update release and roadmap evidence. Documentation must distinguish synthetic auth from admin authentication, runtime key, local deployment and optional operator-authorized upstream behavior.

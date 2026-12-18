@@ -2,6 +2,8 @@
 
 Scope: 00030–00031. Maintainer approved the recommended development and stated integration plan on 2026-12-17 (America/Santiago). Manual Docker acceptance, stable publication, main promotion and OpenSpec archival remain pending.
 
+**Subsequent update:** PR #10 has since merged into main with successful CI (including Docker). This document preserves the original local execution evidence below; see the [release candidate record](release-candidate.md) for the current status.
+
 ## Implementation and review
 
 - Dashboard: opt-in flag with additive SQLite migration; completed runtime requests counted per environment, with no raw paths, query values, headers or body. Bounded 5-minute buckets, 20 recently active environments and 25 named route keys per bucket; old buckets pruned, clear/disable/eviction protects against in-flight writes. Dashboard shows period, success/failure, average elapsed runtime duration, traffic chart, status/method distribution, configured route ranking and accessible data table.

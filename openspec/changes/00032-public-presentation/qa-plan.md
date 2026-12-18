@@ -1,0 +1,2 @@
+# QA plan
+Check README EN/ES navigation, all new local links and image paths, original brand and synthetic screenshots, actual architecture and security constraints, line endings and Git diff. Replay the isolated screenshot harness; run docs parity, strict OpenSpec schema and change validation, typecheck and applicable CI checks. Confirm unchanged application files, package lock, deployment and version. Public licensing requires the maintainer's selection. Record pending manual acceptance explicitly.
