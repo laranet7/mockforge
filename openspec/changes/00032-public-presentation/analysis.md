@@ -1,0 +1,2 @@
+# Analysis
+Actors: repository visitor, local mock consumer, contributor and maintainer. A new visitor should understand what the tool does, its stack and local-only scope; reproduce a first mock; find the complete EN/ES manuals; inspect truthful captures; locate architecture, contribution and security policies. Distinguish local verification from PR #10 GitHub Actions and the still-unverified maintainer machine. Do not expose private fixtures, keys, credentials or captured real traffic. A public repository is not a substitute for a maintainer-selected license.

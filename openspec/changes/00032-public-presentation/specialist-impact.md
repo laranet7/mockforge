@@ -1,0 +1,2 @@
+# Specialist impact
+Code Quality Required: Yes for the optional capture harness; application code remains unchanged. UX/DOC: public presentation, authentic accessible images and architecture diagrams. LOC: English and Spanish public landing, preserve bilingual manuals. PERF/FINOPS: optimized image files; no external service or runtime cost. SEC/QA/LT: verify evidence, links and safe synthetic fixtures. No independent review claimed.
