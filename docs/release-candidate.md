@@ -15,7 +15,7 @@ The earlier phase verification records capture their original execution context.
 
 ## Final documentation phase (00032)
 
-Public project presentation, README in English and Spanish, actual synthetic screenshots, architecture, policies and contribution documentation; no functional code, dependency, database, or CI changes. See the [change proposal](../openspec/changes/00032-public-presentation/proposal.md) and [documentation verification](phase-7-verification.md).
+Public project presentation, README in English and Spanish, actual synthetic screenshots, architecture, policies, contribution documentation and the maintainer-authorized [MIT License](../LICENSE); no functional code, dependency, database, or CI changes. See the [change proposal](../openspec/changes/00032-public-presentation/proposal.md) and [documentation verification](phase-7-verification.md).
 
 ## Remaining acceptance decisions
 

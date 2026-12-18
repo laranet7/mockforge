@@ -7,7 +7,7 @@ Documentation and presentation only, with an optional isolated screenshot harnes
 - DOC/UX/LOC: concise English and Spanish entry points, previous detailed README preserved as a usage reference, actual screenshots, diagrams, policy files and release history.
 - SEC/CQ/LT self-review: inspected synthetic fixtures, local server constraints, documentation for admin and runtime access, outbound restrictions and retention. The capture uses a fresh temporary database with no admin credentials or outbound allowlist; screenshot content was visually checked. No independent review or penetration test is claimed.
 - The capture shows a real running application and 32 real loopback mock requests. Screenshots were optimized as WebP; seven assets include the existing product wordmark.
-- No license text was applied without the maintainer's selection. Integration and archival require separate authorization.
+- On 2026-12-18 the maintainer authorized the recommended MIT license and integration via develop to main. The MIT text, bilingual license links and release records were updated without changing runtime sources or dependencies. Archival remains separate.
 
 ## Verification
 

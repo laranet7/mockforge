@@ -68,6 +68,6 @@ La versión **1.0.0-rc.3** está en `main`. El [PR #10](https://github.com/laran
 
 ## Licencia
 
-El mantenedor aún no ha seleccionado una licencia para este repositorio público. La decisión se incorporará aquí cuando esté aprobada.
+El código fuente y la documentación de MockForge se publican bajo la [licencia MIT](LICENSE). Las dependencias y los recursos de terceros conservan sus respectivas licencias.
 
 Proyecto de aprendizaje y portafolio desarrollado por José Lara ([laranet7](https://github.com/laranet7)).

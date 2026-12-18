@@ -18,6 +18,7 @@
   <img alt="Angular" src="https://img.shields.io/badge/frontend-Angular-dd0031">
   <img alt="SQLite" src="https://img.shields.io/badge/database-SQLite-003b57">
   <img alt="Docker Compose" src="https://img.shields.io/badge/deploy-Docker%20Compose-2496ed">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-087f73"></a>
 </p>
 
 MockForge is a self-hosted, local-first developer toolkit for defining, testing and exploring HTTP mocks. Develop a frontend against synthetic responses, reproduce failure scenarios for QA, share portable mock definitions, and automate contract smoke tests without depending on an external backend.
@@ -156,6 +157,6 @@ Use only synthetic fixtures. Both Compose ports are bound to loopback, administr
 
 ## License
 
-The maintainer has not yet selected a license for this public repository. No open-source license is declared; the license decision will be recorded here when approved.
+MockForge source code and documentation are released under the [MIT License](LICENSE). Third-party dependencies and assets retain their respective licenses.
 
 Built as a practical NestJS/Node.js/Angular learning project by José Lara ([laranet7](https://github.com/laranet7)).

@@ -3,6 +3,7 @@
 ## Documentation update (1.0.0-rc.3, no version bump)
 
 - Public project overview, bilingual README, actual synthetic application screenshots, architecture diagrams, contribution and security policies, and code of conduct.
+- MIT license selected by the maintainer.
 - Release and roadmap records distinguish successful main CI from pending manual acceptance and stable publication.
 - Optional isolated documentation screenshot harness; no runtime, database, dependency or CI workflow changes.
 
